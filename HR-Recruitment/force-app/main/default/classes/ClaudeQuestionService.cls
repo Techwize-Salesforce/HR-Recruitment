@@ -1,7 +1,7 @@
 public with sharing class ClaudeQuestionService
 {
     private static final String ENDPOINT = LLM_Base_URL__mdt.getInstance('Claude').Base_URL__c;
-    // private static final String API_VERSION = '2023-06-01';
+    private static final String API_VERSION = '2023-06-01';
     private static final Integer MAX_TOKENS = 4096;
 
     public static List<String> generateQuestions(String resumeText, Integer numQuestions, String jobDescriptionText)
@@ -49,7 +49,7 @@ public with sharing class ClaudeQuestionService
         req.setMethod('POST');
         req.setHeader('Content-Type', 'application/json');
         req.setHeader('x-api-key', cfg[0].API_Key__c);
-        // req.setHeader('anthropic-version', API_VERSION);
+        req.setHeader('anthropic-version', API_VERSION);
         req.setBody(JSON.serialize(body));
         req.setTimeout(120000);
         system.debug('Claude body : ' + body);

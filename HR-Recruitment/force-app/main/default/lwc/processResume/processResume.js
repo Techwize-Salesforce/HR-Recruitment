@@ -1,15 +1,14 @@
 import { LightningElement, track, wire } from 'lwc';
 import { loadScript } from 'lightning/platformResourceLoader';
+import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import createCandidateWithFile from '@salesforce/apex/ProcessResumeController.createCandidateWithFile';
-import getResumeFile from '@salesforce/apex/ProcessResumeController.getResumeFile';
 import getTechnologyNames from '@salesforce/apex/ProcessResumeController.getTechnologyNames';
 import getJobDescriptions from '@salesforce/apex/ProcessResumeController.getJobDescriptions';
-import { ShowToastEvent } from 'lightning/platformShowToastEvent';
+import PDFJS_WORKER from '@salesforce/resourceUrl/pdfjsWorker';
+import PDFJS_LIB from '@salesforce/resourceUrl/pdfjs';
+import MAMMOTH_LIB from '@salesforce/resourceUrl/mammoth';
 
-// Static resources (see setup guide)
-import PDFJS from '@salesforce/resourceUrl/pdfjs';              // pdf.min.js
-import PDFJS_WORKER from '@salesforce/resourceUrl/pdfjsWorker'; // pdf.worker.min.js
-import MAMMOTH from '@salesforce/resourceUrl/mammoth';          // mammoth.browser.min.js
+const MAX_FILE_BYTES = 2 * 1024 * 1024; // must match MAX_FILE_BYTES in ProcessResumeController
 
 export default class ProcessResume extends LightningElement {
     @track isLoading = false;
@@ -21,7 +20,8 @@ export default class ProcessResume extends LightningElement {
     enableEmail = true;
     candidateId = '';
 
-    librariesPromise;
+    libsLoaded = false;
+    libsError = '';
 
     @wire(getJobDescriptions)
     wiredJDs({ error, data }) {
@@ -54,34 +54,40 @@ export default class ProcessResume extends LightningElement {
         }
     }
 
-    // Load pdf.js + mammoth.js once, in the background, as soon as the component renders
-    renderedCallback() {
-        this.ensureLibraries().catch(error => {
-            console.error('Library load error:', error);
-        });
+    // ---- Parser libraries (same loading approach as the standalone extractor) ----
+
+    connectedCallback() {
+        this.loadParserLibraries();
     }
 
-    ensureLibraries() {
-        if (!this.librariesPromise) {
-            this.librariesPromise = Promise.all([
-                loadScript(this, PDFJS),
-                loadScript(this, MAMMOTH)
-            ]).then(() => {
-                const pdfjsLib = this.getPdfLib();
-                if (pdfjsLib) {
-                    pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
-                }
-            }).catch(error => {
-                this.librariesPromise = null; // allow retry
-                throw error;
-            });
+    async loadParserLibraries() {
+        try {
+            // Worker script first, so pdf.js finds globalThis.pdfjsWorker and runs without a Web Worker
+            await loadScript(this, PDFJS_WORKER);
+            await loadScript(this, PDFJS_LIB);
+            await loadScript(this, MAMMOTH_LIB);
+            const pdfjsLib = window.pdfjsLib || globalThis.pdfjsLib;
+            const pdfjsWorker = window.pdfjsWorker || globalThis.pdfjsWorker;
+            if (pdfjsWorker && !globalThis.pdfjsWorker) {
+                globalThis.pdfjsWorker = pdfjsWorker;
+            }
+            if (pdfjsLib?.GlobalWorkerOptions) {
+                pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+            }
+            this.libsLoaded = true;
+        } catch (error) {
+            const msg = this.formatError(error, 'Unable to load PDF.js / Mammoth.js static resources.');
+            console.error('Failed to load parser libraries:', msg);
+            this.libsError = msg;
+            this.showToast('Error', msg, 'error', 'sticky');
         }
-        return this.librariesPromise;
     }
 
-    getPdfLib() {
-        return window.pdfjsLib || window['pdfjs-dist/build/pdf'];
+    get isInputDisabled() {
+        return !this.libsLoaded || this.isLoading;
     }
+
+    // ---- Existing UI handlers ----
 
     // Handle change event
     handleTechnologyChange(event) {
@@ -106,121 +112,254 @@ export default class ProcessResume extends LightningElement {
         this.selectedJd = event.detail.value;
     }
 
-    // Upload File -> extract text in browser -> Generate Question
-    async handleFileUpload(event) {
-        // Validate that technology is selected before processing file
-        if (!this.selectedTechnology || this.selectedTechnology === '') {
-            this.showToast(
-                'Required Field Missing',
-                'Please select a Technology Name before uploading the file.',
-                'error'
-            );
-            // Reset the file upload component
-            this.template.querySelector('lightning-file-upload').value = null;
+    // Choose File -> extract text in the browser -> Create candidate + Generate Questions (one Apex call)
+    async handleResumeFileChange(event) {
+        const input = event.target;
+        const file = input.files?.[0];
+        if (!file) {
             return;
         }
 
-        if (event.detail.files.length > 0) {
-            const uploadedFile = event.detail.files[0];
-            this.isLoading = true;
+        // Validate selections before processing the file
+        if (!this.selectedTechnology || this.selectedTechnology === 'None') {
+            this.showToast('Required Field Missing', 'Please select a Technology Name before uploading the file.', 'error');
+            this.resetFileInput(input);
+            return;
+        }
+        if (!this.selectedJd || this.selectedJd === 'None') {
+            this.showToast('Required Field Missing', 'Please select a Job Description before uploading the file.', 'error');
+            this.resetFileInput(input);
+            return;
+        }
+        if (file.size > MAX_FILE_BYTES) {
+            this.showToast('Error', 'Resume is too large. Please upload a file smaller than 2 MB.', 'error');
+            this.resetFileInput(input);
+            return;
+        }
 
-            try {
-                const selectedTechnology = this.technologyOptions.find(acc => acc.value === this.selectedTechnology)?.label;
+        this.isLoading = true;
 
-                // 1. Make sure pdf.js / mammoth.js are loaded
-                await this.ensureLibraries();
+        try {
+            const selectedTechnology = this.technologyOptions.find(acc => acc.value === this.selectedTechnology)?.label;
 
-                // 2. Get the uploaded file bytes and extract text in the browser
-                const resumeText = await this.extractResumeText(uploadedFile.documentId);
+            // 1. Extract text + read the raw file as base64 (so Apex can store it on the candidate)
+            const arrayBuffer = await file.arrayBuffer();
+            const resumeText = await this.extractFileText(file, arrayBuffer);
+            const fileBase64 = await this.toBase64(file);
 
-                // 3. Create candidate + generate questions (text is passed from the browser)
-                const result = await createCandidateWithFile({
-                    fileId: uploadedFile.documentId,
-                    resumeText: resumeText,
-                    selectedTechnology: selectedTechnology,
-                    jdId: this.selectedJd
-                });
+            // 2. Create candidate, save file, generate questions
+            const result = await createCandidateWithFile({
+                fileName: file.name,
+                fileBase64: fileBase64,
+                resumeText: resumeText,
+                selectedTechnology: selectedTechnology,
+                jdId: this.selectedJd
+            });
 
-                console.log('result ***', result);
-                if (result.status === 'success') {
-                    this.enableEmail = false;
-                    this.candidateId = result.candidateId;
-                    this.showToast('Success', 'Resume uploaded and questions saved successfully!', 'success');
-                }
-            } catch (error) {
-                console.error('Error:', error);
-                const message = error?.body?.message || error?.message || 'An unknown error occurred.';
-                const isAiMismatch = message.startsWith('AI_MISMATCH::');
-                const displayMessage = isAiMismatch ? message.replace('AI_MISMATCH::', '') : message;
-
-                this.showToast(
-                    'Error',
-                    isAiMismatch ? 'Questions cannot be generated because: ' + displayMessage : displayMessage,
-                    'error',
-                    'sticky'
-                );
-            } finally {
-                this.isLoading = false;
+            console.log('result ***', result);
+            if (result.status === 'success') {
+                this.enableEmail = false;
+                this.candidateId = result.candidateId;
+                this.showToast('Success', 'Resume uploaded and questions saved successfully!', 'success');
             }
+        } catch (error) {
+            console.error('Error:', error);
+            const message = error?.body?.message || this.formatError(error, 'An unknown error occurred.');
+            const isAiMismatch = message.startsWith('AI_MISMATCH::');
+            const displayMessage = isAiMismatch ? message.replace('AI_MISMATCH::', '') : message;
+
+            this.showToast(
+                'Error',
+                isAiMismatch ? 'Questions cannot be generated because: ' + displayMessage : displayMessage,
+                'error',
+                'sticky'
+            );
+        } finally {
+            this.isLoading = false;
+            this.resetFileInput(input); // lets HR pick the same file again
         }
     }
 
-    // ---- Text extraction -------------------------------------------------
+    resetFileInput(input) {
+        try {
+            input.value = null;
+        } catch (e) {
+            // ignore
+        }
+    }
 
-    async extractResumeText(documentId) {
-        const file = await getResumeFile({ fileId: documentId });
-        const bytes = this.base64ToBytes(file.base64);
+    toBase64(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+                const dataUrl = String(reader.result || '');
+                resolve(dataUrl.substring(dataUrl.indexOf(',') + 1));
+            };
+            reader.onerror = () => reject(new Error('Could not read the selected file.'));
+            reader.readAsDataURL(file);
+        });
+    }
 
-        let text;
-        if (file.extension === 'pdf') {
-            text = await this.extractTextFromPdf(bytes);
-        } else if (file.extension === 'docx') {
-            text = await this.extractTextFromDocx(bytes);
-        } else if (file.extension === 'doc') {
-            throw new Error('Old .doc files are not supported. Please save the resume as .docx or .pdf and upload again.');
+    // ---- Text extraction (from the standalone extractor) ----
+
+    async extractFileText(file, arrayBuffer) {
+        const ext = file.name.split('.').pop().toLowerCase();
+        let text = '';
+
+        if (ext === 'pdf') {
+            const pdfState = { stage: 'initializing' };
+            text = await this.withTimeout(
+                this.extractTextFromPdf(arrayBuffer, pdfState),
+                30000,
+                () => `PDF text extraction timed out at stage: ${pdfState.stage}.`
+            );
+        } else if (ext === 'docx') {
+            text = await this.withTimeout(
+                this.extractTextFromDocx(arrayBuffer),
+                30000,
+                () => 'DOCX text extraction timed out.'
+            );
         } else {
-            throw new Error('Unsupported file type. Please upload a PDF or DOCX file.');
+            throw new Error('Unsupported file type. Please upload a .pdf or .docx file.');
         }
 
-        text = (text || '').replace(/\u00A0/g, ' ').replace(/[ \t]+/g, ' ').trim();
+        text = (text || '').replace(/ /g, ' ').replace(/[ \t]+/g, ' ').trim();
         if (!text) {
-            throw new Error('No readable text found in the resume. If it is a scanned/image PDF, please upload a text-based PDF or DOCX.');
+            throw new Error('No readable text found in the uploaded file. Please upload a text-based PDF or a .docx file.');
         }
         return text;
     }
 
-    base64ToBytes(base64) {
-        const binary = atob(base64);
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) {
-            bytes[i] = binary.charCodeAt(i);
-        }
-        return bytes;
+    withTimeout(promise, timeoutMs, timeoutMessageOrFn) {
+        let timeoutId;
+        const timeoutPromise = new Promise((_, reject) => {
+            timeoutId = setTimeout(() => {
+                const msg = typeof timeoutMessageOrFn === 'function' ? timeoutMessageOrFn() : timeoutMessageOrFn;
+                reject(new Error(msg));
+            }, timeoutMs);
+        });
+        return Promise.race([promise, timeoutPromise]).finally(() => {
+            clearTimeout(timeoutId);
+        });
     }
 
-    async extractTextFromPdf(bytes) {
-        const pdfjsLib = this.getPdfLib();
+    async extractTextFromPdf(arrayBuffer, pdfState = {}) {
+        const pdfjsLib = window.pdfjsLib || globalThis.pdfjsLib;
         if (!pdfjsLib) {
-            throw new Error('PDF reader library failed to load. Please refresh and try again.');
+            throw new Error('PDF.js library is not initialized.');
         }
-        const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
-        let fullText = '';
-        for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
-            const page = await pdf.getPage(pageNo);
-            const content = await page.getTextContent();
-            fullText += content.items
-                .map(item => item.str + (item.hasEOL ? '\n' : ' '))
-                .join('') + '\n';
+
+        if (pdfjsLib.GlobalWorkerOptions && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
         }
-        return fullText;
+
+        pdfState.stage = 'getDocument';
+        const loadingTask = pdfjsLib.getDocument({
+            data: new Uint8Array(arrayBuffer.slice(0)),
+            disableWorker: true,
+            isEvalSupported: false,
+            disableFontFace: true
+        });
+        pdfState.stage = 'loadingTask.promise';
+        const pdf = await loadingTask.promise;
+
+        try {
+            const pageTexts = [];
+            for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                pdfState.stage = `getPage(${pageNum}/${pdf.numPages})`;
+                const page = await pdf.getPage(pageNum);
+                pdfState.stage = `getTextContent(${pageNum}/${pdf.numPages})`;
+                const content = await page.getTextContent();
+                const items = content?.items || [];
+                const textFromItems = items.map(item => item.str || '').join(' ').trim();
+                if (textFromItems) {
+                    pageTexts.push(textFromItems);
+                } else {
+                    pdfState.stage = `getOperatorList(${pageNum}/${pdf.numPages})`;
+                    const opList = await page.getOperatorList();
+                    const textFromOps = this.extractTextFromOperatorList(opList);
+                    if (textFromOps) {
+                        pageTexts.push(textFromOps);
+                    }
+                }
+            }
+            return pageTexts.join('\n').trim();
+        } finally {
+            if (typeof pdf?.destroy === 'function') {
+                await pdf.destroy();
+            } else if (typeof loadingTask?.destroy === 'function') {
+                await loadingTask.destroy();
+            }
+        }
     }
 
-    async extractTextFromDocx(bytes) {
-        if (!window.mammoth) {
-            throw new Error('Word reader library failed to load. Please refresh and try again.');
+    extractTextFromOperatorList(opList) {
+        const fnArray = opList?.fnArray || [];
+        const argsArray = opList?.argsArray || [];
+        const parts = [];
+        let currentLine = '';
+
+        for (let i = 0; i < fnArray.length; i++) {
+            const fn = fnArray[i];
+            const args = argsArray[i];
+            // 44: showText, 45: showSpacedText, 46: nextLineShowText, 47: nextLineSetSpacingShowText
+            if (fn === 44 || fn === 45 || fn === 46 || fn === 47) {
+                if (fn === 46 || fn === 47) {
+                    if (currentLine.trim()) {
+                        parts.push(currentLine.trim());
+                    }
+                    currentLine = '';
+                }
+                const glyphs = fn === 47 ? args?.[2] : args?.[0];
+                if (Array.isArray(glyphs)) {
+                    for (const glyph of glyphs) {
+                        if (typeof glyph === 'object' && glyph !== null && glyph.unicode) {
+                            currentLine += glyph.unicode;
+                        } else if (typeof glyph === 'number' && glyph < -100) {
+                            currentLine += ' ';
+                        }
+                    }
+                }
+            } else if (fn === 40 || fn === 41 || fn === 42 || fn === 43 || fn === 32) {
+                // 40: moveText, 41: setLeadingMoveText, 42: setTextMatrix, 43: nextLine, 32: endText
+                if (currentLine.trim()) {
+                    parts.push(currentLine.trim());
+                    currentLine = '';
+                }
+            }
         }
-        const result = await window.mammoth.extractRawText({ arrayBuffer: bytes.buffer });
-        return result.value;
+        if (currentLine.trim()) {
+            parts.push(currentLine.trim());
+        }
+        return parts.join(' ').trim();
+    }
+
+    async extractTextFromDocx(arrayBuffer) {
+        const mammoth = window.mammoth || globalThis.mammoth;
+        if (!mammoth) {
+            throw new Error('Mammoth.js library is not initialized.');
+        }
+        const result = await mammoth.extractRawText({ arrayBuffer });
+        return result.value || '';
+    }
+
+    formatError(error, fallback) {
+        if (!error) return fallback;
+        if (typeof error === 'string') return error;
+        const parts = [];
+        if (error.name) parts.push(error.name);
+        if (error.message) parts.push(error.message);
+        if (error.details) parts.push(`Details: ${error.details}`);
+        if (parts.length > 0) return parts.join(': ');
+        try {
+            const props = Object.getOwnPropertyNames(error);
+            if (props.length > 0) {
+                return JSON.stringify(error, props);
+            }
+        } catch (e) {
+            // ignore serialization failure
+        }
+        return String(error) || fallback;
     }
 
     showToast(title, message, variant, mode = 'dismissible') {
