@@ -1,8 +1,3 @@
-/**
- * HR360SetupController
- * Reads and writes the two custom settings:
- *   AI_Config__c (List), Exam_Site_Config__c (Hierarchy org-wide defaults).
- */
 public with sharing class HR360SetupController {
 
     private static final Set<String> VALID_PROVIDERS = new Set<String>{ 'claude', 'openai', 'gemini' };
@@ -12,7 +7,7 @@ public with sharing class HR360SetupController {
         @AuraEnabled public Boolean aiConfigured = false;
         @AuraEnabled public Boolean siteConfigured = false;
         @AuraEnabled public String provider;
-        @AuraEnabled public Boolean keySaved = false; // the key itself is never sent to the browser
+        @AuraEnabled public Boolean keySaved = false; 
         @AuraEnabled public String siteType = HR360SiteService.TYPE_EXP;
         @AuraEnabled public String siteId;
         @AuraEnabled public String siteName;
@@ -124,42 +119,58 @@ public with sharing class HR360SetupController {
     }
 
     private static void saveAi(String provider, String apiKey, Datetime now, String savedBy) {
-        if (String.isBlank(provider) || !VALID_PROVIDERS.contains(provider)) {
-            fail('Choose a provider.');
-        }
-
-        Map<String, AI_Config__c> allAi = AI_Config__c.getAll();
-        AI_Config__c ai = allAi.get(provider);
-        if (ai == null) {
-            fail('AI configuration record not found for "' + provider + '". Run HR360PostInstall first.');
-        }
-
-        String newKey = String.isBlank(apiKey) ? null : apiKey.trim();
-        Boolean keptKey = String.isNotBlank(ai.API_Key__c);
-        if (newKey == null && !keptKey) {
-            fail('Enter the API key for the selected provider.');
-        }
-        if (newKey != null && newKey.length() < 10) {
-            fail('Enter a valid key. Keys are at least 10 characters.');
-        }
-
-        ai.Provider__c = provider;
-        if (newKey != null) {
-            ai.API_Key__c = newKey;
-        }
-        ai.Is_Configured__c = true;
-        ai.Last_Saved_By__c = savedBy;
-        ai.Last_Saved_On__c = now;
-
-        List<AI_Config__c> toUpdate = new List<AI_Config__c>{ ai };
-        for (AI_Config__c other : allAi.values()) {
-            if (other.Name != provider && other.Is_Configured__c == true) {
-                other.Is_Configured__c = false;
-                toUpdate.add(other);
-            }
-        }
-        update toUpdate;
+    if (String.isBlank(provider) || !HR360Constants.VALID_PROVIDERS.contains(provider)) {
+        fail('Choose a provider.');
     }
+
+    Map<String, AI_Config__c> allAi = AI_Config__c.getAll();
+    AI_Config__c ai = allAi.get(provider);
+    Boolean isNew = (ai == null);
+    if (isNew) {
+        ai = new AI_Config__c(
+            Name = provider,
+            Model__c = HR360Constants.DEFAULT_MODELS.get(provider)
+        );
+
+    } else if (String.isBlank(ai.Model__c)) {
+        ai.Model__c = HR360Constants.DEFAULT_MODELS.get(provider); 
+    }
+
+    String newKey = String.isBlank(apiKey) ? null : apiKey.trim();
+    Boolean keptKey = String.isNotBlank(ai.API_Key__c);
+    if (newKey == null && !keptKey) {
+        fail('Enter the API key for the selected provider.');
+    }
+    if (newKey != null && newKey.length() < 10) {
+        fail('Enter a valid key. Keys are at least 10 characters.');
+    }
+
+    ai.Provider__c = provider;
+    if (newKey != null) {
+        ai.API_Key__c = newKey;
+    }
+    ai.Is_Configured__c = true;
+    ai.Last_Saved_By__c = savedBy;
+    ai.Last_Saved_On__c = now;
+
+    List<AI_Config__c> others = new List<AI_Config__c>();
+    for (AI_Config__c other : allAi.values()) {
+        if (other.Name != provider && other.Is_Configured__c == true) {
+            other.Is_Configured__c = false;
+            others.add(other);
+        }
+    }
+
+    try {
+        if (isNew) { insert ai; } else { update ai; }
+        if (!others.isEmpty()) { update others; }
+    } catch (DmlException e) {
+        if (isNew && e.getDmlType(0) == StatusCode.DUPLICATE_VALUE) {
+            fail('This provider was just configured by someone else. Please reload and try again.');
+        }
+        fail('Could not save AI configuration: ' + e.getDmlMessage(0));
+    }
+}
 
     private static void saveSite(String siteType, String siteId, String path, Datetime now, String savedBy) {
         String examPath = path != null ? path.trim() : null;
