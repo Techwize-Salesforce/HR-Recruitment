@@ -1,7 +1,22 @@
-public with sharing class LLMQuestionUtil
+public without sharing class LLMQuestionUtil
 {
     public static final Integer MATCH_THRESHOLD = 50;
     public static final Integer MAX_RESUME_CHARS = 30000;
+
+    public static AI_Config__c getActiveConfig()
+    {
+        List<AI_Config__c> cfg = [
+            SELECT Id, Name, Provider__c, Model__c, API_Key__c, Is_Configured__c
+            FROM AI_Config__c
+            WHERE Is_Configured__c = true AND API_Key__c != null
+            LIMIT 1
+        ];
+        if (cfg.isEmpty())
+        {
+            throw new AuraHandledException('No active AI provider is configured. Please configure an AI provider in Setup.');
+        }
+        return cfg[0];
+    }
 
     public static String truncateResume(String resumeText)
     {
@@ -61,6 +76,29 @@ public with sharing class LLMQuestionUtil
             },
             'required' => new List<Object>{ 'threshold', 'message', 'questions' },
             'additionalProperties' => false
+        };
+    }
+
+    public static Map<String, Object> buildGeminiSchema()
+    {
+        return new Map<String, Object>{
+            'type' => 'OBJECT',
+            'properties' => new Map<String, Object>{
+                'threshold' => new Map<String, Object>{ 'type' => 'INTEGER' },
+                'message' => new Map<String, Object>{ 'type' => 'STRING' },
+                'questions' => new Map<String, Object>{
+                    'type' => 'ARRAY',
+                    'items' => new Map<String, Object>{
+                        'type' => 'OBJECT',
+                        'properties' => new Map<String, Object>{
+                            'index' => new Map<String, Object>{ 'type' => 'INTEGER' },
+                            'question' => new Map<String, Object>{ 'type' => 'STRING' }
+                        },
+                        'required' => new List<Object>{ 'index', 'question' }
+                    }
+                }
+            },
+            'required' => new List<Object>{ 'threshold' }
         };
     }
 

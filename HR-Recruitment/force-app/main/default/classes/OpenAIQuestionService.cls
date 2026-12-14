@@ -1,8 +1,13 @@
-public with sharing class OpenAIQuestionService
+public without sharing class OpenAIQuestionService
 {
     private static final String ENDPOINT = LLM_Base_URL__mdt.getInstance('OpenAI').Base_URL__c;
 
     public static List<String> generateQuestions(String resumeText, Integer numQuestions, String jobDescriptionText)
+    {
+        return generateQuestions(resumeText, numQuestions, jobDescriptionText, LLMQuestionUtil.getActiveConfig());
+    }
+
+    public static List<String> generateQuestions(String resumeText, Integer numQuestions, String jobDescriptionText, AI_Config__c cfg)
     {
         if (String.isBlank(resumeText))
         {
@@ -13,33 +18,42 @@ public with sharing class OpenAIQuestionService
             numQuestions = 10;
         }
 
-        List<AI_Config__c> cfg = [
-            SELECT Id, Name, Provider__c, Model__c, API_Key__c
-            FROM AI_Config__c
-            WHERE Provider__c = 'openai'
-            LIMIT 1
-        ];
-        if (cfg.isEmpty() || cfg[0] == null || String.isBlank(cfg[0].API_Key__c))
+        String safeResume = LLMQuestionUtil.truncateResume(resumeText);
+        String responseText = generateJson(
+            LLMQuestionUtil.buildSystemPrompt(numQuestions, LLMQuestionUtil.STRICT_NOTE),
+            LLMQuestionUtil.buildUserPrompt(safeResume, jobDescriptionText, numQuestions),
+            'interview_questions',
+            LLMQuestionUtil.buildStrictSchema(),
+            cfg
+        );
+        return LLMQuestionUtil.parseQuestions(responseText, numQuestions);
+    }
+
+    public static String generateJson(String systemPrompt, String userPrompt, String schemaName, Map<String, Object> strictSchema, AI_Config__c cfg)
+    {
+        if (cfg == null || String.isBlank(cfg.API_Key__c))
         {
             throw new AuraHandledException('OpenAI API key is not configured. Please contact your administrator.');
         }
-        String model = cfg[0].Model__c;
-
-        String safeResume = LLMQuestionUtil.truncateResume(resumeText);
+        if (String.isBlank(cfg.Model__c))
+        {
+            throw new AuraHandledException('OpenAI model is not configured. Please contact your administrator.');
+        }
+        String model = cfg.Model__c;
 
         // temperature is intentionally not sent: newer OpenAI models reject non-default values
         Map<String, Object> body = new Map<String, Object>();
         body.put('model', model);
         body.put('messages', new List<Object>{
-            new Map<String, Object>{ 'role' => 'system', 'content' => LLMQuestionUtil.buildSystemPrompt(numQuestions, LLMQuestionUtil.STRICT_NOTE) },
-            new Map<String, Object>{ 'role' => 'user', 'content' => LLMQuestionUtil.buildUserPrompt(safeResume, jobDescriptionText, numQuestions) }
+            new Map<String, Object>{ 'role' => 'system', 'content' => systemPrompt },
+            new Map<String, Object>{ 'role' => 'user', 'content' => userPrompt }
         });
         body.put('response_format', new Map<String, Object>{
             'type' => 'json_schema',
             'json_schema' => new Map<String, Object>{
-                'name' => 'interview_questions',
+                'name' => schemaName,
                 'strict' => true,
-                'schema' => LLMQuestionUtil.buildStrictSchema()
+                'schema' => strictSchema
             }
         });
 
@@ -47,7 +61,7 @@ public with sharing class OpenAIQuestionService
         req.setEndpoint(ENDPOINT);
         req.setMethod('POST');
         req.setHeader('Content-Type', 'application/json');
-        req.setHeader('Authorization', 'Bearer ' + cfg[0].API_Key__c);
+        req.setHeader('Authorization', 'Bearer ' + cfg.API_Key__c);
         req.setBody(JSON.serialize(body));
         req.setTimeout(120000);
 
@@ -67,7 +81,7 @@ public with sharing class OpenAIQuestionService
             throw new AuraHandledException(LLMQuestionUtil.friendlyError('OpenAI', res));
         }
 
-        return LLMQuestionUtil.parseQuestions(extractText(res.getBody()), numQuestions);
+        return extractText(res.getBody());
     }
 
     private static String extractText(String responseBody)
