@@ -1,5 +1,9 @@
 :host {
     display: block;
+    width: 100%;
+    /* Height of the Salesforce header above this component.
+       Keep 0px if there is none; try 90px in Lightning Experience. */
+    --exam-offset: 0px;
 }
 
 /* ---------- Base (mobile-first friendly) ---------- */
@@ -9,12 +13,13 @@
 
 .split-container {
     display: flex;
-    min-height: 100vh;
-    min-height: 100dvh; /* fixes mobile browser address-bar jump */
+    min-height: calc(100vh - var(--exam-offset, 0px));
+    min-height: calc(100dvh - var(--exam-offset, 0px)); /* fixes mobile browser address-bar jump */
 }
 
 .left-panel {
     flex: 0 0 45%;
+    min-width: 0;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -25,6 +30,7 @@
 
 .right-panel {
     flex: 0 0 55%;
+    min-width: 0;
     background-repeat: no-repeat;
     background-size: cover;
     background-position: center;
@@ -33,6 +39,7 @@
 
 .main-card {
     width: 100%;
+    min-width: 0;
     max-width: 450px;
     background: #ffffff;
     border-radius: 12px;
@@ -117,8 +124,8 @@
 /* ---------- Exam screen ---------- */
 .exam-screen {
     background: #ffffff;
-    min-height: 100vh;
-    min-height: 100dvh;
+    min-height: calc(100vh - var(--exam-offset, 0px));
+    min-height: calc(100dvh - var(--exam-offset, 0px));
     padding: 1rem;
     padding-left: max(1rem, env(safe-area-inset-left));
     padding-right: max(1rem, env(safe-area-inset-right));
@@ -127,7 +134,7 @@
 
 .fixed-header {
     position: sticky;
-    top: 0;
+    top: var(--exam-offset, 0px);     /* stays below the Salesforce header */
     background: #fff;
     z-index: 10;
     display: flex;
@@ -146,15 +153,31 @@
 
 /* No inner scroll box: the page scrolls naturally on every device */
 .exam-body {
+    min-width: 0;
     padding: 1rem;
     max-width: 1000px;
     margin: 0 auto;
 }
 
 .question {
+    min-width: 0;
     margin-bottom: 1.25rem;
     word-break: break-word;
     overflow-wrap: anywhere;
+}
+
+.question img,
+.question video {
+    max-width: 100%;
+    height: auto;
+}
+
+.question table {
+    word-break: normal;
+    overflow-wrap: normal;    /* keeps table words whole; wide tables scroll */
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
 }
 
 .time-modal {
@@ -169,6 +192,7 @@
 
 .modal-footer {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 0.5rem;
 }
@@ -271,14 +295,21 @@
 /* Phones in landscape (short height): hide banner to save space */
 @media (max-height: 500px) and (orientation: landscape) {
     .right-panel { display: none; }
-    .split-container { min-height: auto; }
+    .split-container { min-height: 0; }
     .left-panel { flex: 1 1 100%; padding: 0.5rem; }
     .main-card { margin: 0.5rem auto; }
+    .fixed-header { padding: 0.35rem 0.75rem; }
+    .fixed-header .btn-general { flex: 0 0 auto; }
 }
 
 /* Touch devices: bigger fields/tap areas */
 @media (pointer: coarse) {
     .instruction-list li { margin-bottom: 1rem; }
+
+    /* stops iOS zooming into native inputs on focus */
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea { font-size: 16px; }
 }
 
 /* Accessibility: respect "reduce motion" */
