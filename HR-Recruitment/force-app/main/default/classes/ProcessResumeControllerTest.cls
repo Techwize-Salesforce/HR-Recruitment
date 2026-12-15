@@ -7,7 +7,7 @@ private class ProcessResumeControllerTest
         Technology__c tech = HRTestDataFactory.createTechnology('Salesforce', 2, 10);
         Contact recruiter = HRTestDataFactory.createRecruiter('abc', 'xyz', 'abc@xyz.com');
         HRTestDataFactory.createJobDescription(tech.Id, recruiter.Id);
-        HRTestDataFactory.createAiConfig('gemini', 'gemini-test', 'test-gemini-key');
+        HRTestDataFactory.createAiConfig('gemini', 'gemini-test', 'test-gemini-key', '');
     }
 
     // ---------------------------------------------------------------- helpers

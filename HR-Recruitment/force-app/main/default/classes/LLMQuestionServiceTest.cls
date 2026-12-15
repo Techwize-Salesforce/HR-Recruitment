@@ -4,7 +4,7 @@ private class LLMQuestionServiceTest
     @isTest
     static void routesToGemini()
     {
-        HRTestDataFactory.createAiConfig('gemini', 'gemini-test', 'gem-key');
+        HRTestDataFactory.createAiConfig('gemini', 'gemini-test', 'gem-key', '');
         HRTestDataFactory.setMock(200, HRTestDataFactory.geminiBody(HRTestDataFactory.OK_JSON));
 
         Test.startTest();
@@ -18,7 +18,7 @@ private class LLMQuestionServiceTest
     @isTest
     static void routesToOpenAI()
     {
-        HRTestDataFactory.createAiConfig('openai', 'gpt-test', 'oa-key');
+        HRTestDataFactory.createAiConfig('openai', 'gpt-test', 'oa-key', '');
         HRTestDataFactory.setMock(200, HRTestDataFactory.openAiBody(HRTestDataFactory.OK_JSON));
 
         Test.startTest();
@@ -32,7 +32,7 @@ private class LLMQuestionServiceTest
     @isTest
     static void routesToClaude()
     {
-        HRTestDataFactory.createAiConfig('claude', 'claude-test', 'cl-key');
+        HRTestDataFactory.createAiConfig('claude', 'claude-test', 'cl-key', '2023-06-01');
         HRTestDataFactory.setMock(200, HRTestDataFactory.claudeBody(HRTestDataFactory.OK_JSON));
 
         Test.startTest();
@@ -48,7 +48,7 @@ private class LLMQuestionServiceTest
     {
         try
         {
-            HRTestDataFactory.createAiConfig('llama', 'any-model', 'any-key');
+            HRTestDataFactory.createAiConfig('llama', 'any-model', 'any-key', '');
         }
         catch (DmlException e)
         {

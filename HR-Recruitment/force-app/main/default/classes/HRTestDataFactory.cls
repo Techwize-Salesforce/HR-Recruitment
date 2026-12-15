@@ -87,10 +87,9 @@ public class HRTestDataFactory
         }
     }
 
-    public static AI_Config__c createAiConfig(String provider, String model, String apiKey)
+    public static AI_Config__c createAiConfig(String provider, String model, String apiKey, String apiVersion)
     {
-        AI_Config__c cfg = new AI_Config__c(Name = provider, Provider__c = provider, Model__c = model, API_Key__c = apiKey);
-        // Is_Configured__c is a checkbox in some setups and a formula in others; only set it when it is writeable
+        AI_Config__c cfg = new AI_Config__c(Name = provider, Provider__c = provider, Model__c = model, API_Key__c = apiKey, API_Version__c = apiVersion);
         trySet(cfg, 'Is_Configured__c', true);
         insert cfg;
         return cfg;

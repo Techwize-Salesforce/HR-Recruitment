@@ -4,7 +4,7 @@ private class OpenAIQuestionServiceTest
     @TestSetup
     static void setup()
     {
-        HRTestDataFactory.createAiConfig('openai', 'gpt-test', 'test-openai-key');
+        HRTestDataFactory.createAiConfig('openai', 'gpt-test', 'test-openai-key', '');
     }
 
     private static Boolean callThrows(String resume, Integer n)
@@ -59,7 +59,7 @@ private class OpenAIQuestionServiceTest
         delete [SELECT Id FROM AI_Config__c];
         System.assert(callThrows('resume text', 2), 'no config at all');
 
-        HRTestDataFactory.createAiConfig('openai', 'gpt-test', '');
+        HRTestDataFactory.createAiConfig('openai', 'gpt-test', '', '');
         System.assert(callThrows('resume text', 2), 'config without API key');
     }
 

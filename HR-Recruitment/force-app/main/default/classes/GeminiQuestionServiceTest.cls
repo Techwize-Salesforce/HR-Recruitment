@@ -4,7 +4,7 @@ private class GeminiQuestionServiceTest
     @TestSetup
     static void setup()
     {
-        HRTestDataFactory.createAiConfig('gemini', 'gemini-test', 'test-gemini-key');
+        HRTestDataFactory.createAiConfig('gemini', 'gemini-test', 'test-gemini-key', '');
     }
 
     private static Boolean callThrows(String resume, Integer n)
@@ -91,7 +91,7 @@ private class GeminiQuestionServiceTest
         delete [SELECT Id FROM AI_Config__c];
         System.assert(callThrows('resume text', 2), 'no config at all');
 
-        HRTestDataFactory.createAiConfig('gemini', 'gemini-test', '');
+        HRTestDataFactory.createAiConfig('gemini', 'gemini-test', '', '');
         System.assert(callThrows('resume text', 2), 'config without API key');
     }
 

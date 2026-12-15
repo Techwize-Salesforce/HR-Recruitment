@@ -4,7 +4,7 @@ private class ClaudeQuestionServiceTest
     @TestSetup
     static void setup()
     {
-        HRTestDataFactory.createAiConfig('claude', 'claude-test', 'test-claude-key');
+        HRTestDataFactory.createAiConfig('claude', 'claude-test', 'test-claude-key', '2023-06-01');
     }
 
     private static Boolean callThrows(String resume, Integer n)
@@ -78,7 +78,7 @@ private class ClaudeQuestionServiceTest
         delete [SELECT Id FROM AI_Config__c];
         System.assert(callThrows('resume text', 2), 'no config at all');
 
-        HRTestDataFactory.createAiConfig('claude', 'claude-test', '');
+        HRTestDataFactory.createAiConfig('claude', 'claude-test', '', '2023-06-01');
         System.assert(callThrows('resume text', 2), 'config without API key');
     }
 
