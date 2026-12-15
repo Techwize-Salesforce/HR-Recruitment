@@ -3,9 +3,9 @@ public with sharing class LLMQuestionService
     public static List<String> generateQuestions(String resumeText, Integer numQuestions, String jobDescriptionText)
     {
         List<AI_Config__c> cfg = [
-            SELECT Id, Name, Provider__c, API_Key__c
+            SELECT Id, Name, Provider__c, API_Key__c, Is_Configured__c
             FROM AI_Config__c
-            WHERE API_Key__c != null
+            WHERE Is_Configured__c = true
             LIMIT 1
         ];
         String llm = cfg[0].Provider__c;
