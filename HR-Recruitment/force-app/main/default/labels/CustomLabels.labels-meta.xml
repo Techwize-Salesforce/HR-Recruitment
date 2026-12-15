@@ -1,0 +1,269 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomLabels xmlns="http://soap.sforce.com/2006/04/metadata">
+    <labels>
+        <fullName>Exam_Title</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam Title</shortDescription>
+        <value>Online Exam</value>
+    </labels>
+    <labels>
+        <fullName>Exam_TimeLeft</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam TimeLeft</shortDescription>
+        <value>Time Left</value>
+    </labels>
+    <labels>
+        <fullName>Exam_SubmitTest</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam SubmitTest</shortDescription>
+        <value>Submit Test</value>
+    </labels>
+    <labels>
+        <fullName>Exam_YourAnswer</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam YourAnswer</shortDescription>
+        <value>Your Answer</value>
+    </labels>
+    <labels>
+        <fullName>Exam_TimeUpTitle</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam TimeUpTitle</shortDescription>
+        <value>Time’s Up!</value>
+    </labels>
+    <labels>
+        <fullName>Exam_TimeUpMessage</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam TimeUpMessage</shortDescription>
+        <value>Your time has ended. Submitting your test now.</value>
+    </labels>
+    <labels>
+        <fullName>Exam_ConfirmTitle</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam ConfirmTitle</shortDescription>
+        <value>Confirm!</value>
+    </labels>
+    <labels>
+        <fullName>Exam_ConfirmMessage</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam ConfirmMessage</shortDescription>
+        <value>Are you sure you want to submit this exam?</value>
+    </labels>
+    <labels>
+        <fullName>Exam_Cancel</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam Cancel</shortDescription>
+        <value>Cancel</value>
+    </labels>
+    <labels>
+        <fullName>Exam_OK</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam OK</shortDescription>
+        <value>OK</value>
+    </labels>
+    <labels>
+        <fullName>Exam_WelcomeTitle</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam WelcomeTitle</shortDescription>
+        <value>Welcome to the Online Exam</value>
+    </labels>
+    <labels>
+        <fullName>Exam_EmailPrompt</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam EmailPrompt</shortDescription>
+        <value>Please enter your email address to begin:</value>
+    </labels>
+    <labels>
+        <fullName>Exam_Email</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam Email</shortDescription>
+        <value>Email</value>
+    </labels>
+    <labels>
+        <fullName>Exam_Next</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam Next</shortDescription>
+        <value>Next</value>
+    </labels>
+    <labels>
+        <fullName>Exam_CodeTitle</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam CodeTitle</shortDescription>
+        <value>Enter Verification Code</value>
+    </labels>
+    <labels>
+        <fullName>Exam_CodePrompt</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam CodePrompt</shortDescription>
+        <value>Use the code sent to your email.</value>
+    </labels>
+    <labels>
+        <fullName>Exam_VerificationCode</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam VerificationCode</shortDescription>
+        <value>Verification Code</value>
+    </labels>
+    <labels>
+        <fullName>Exam_VerifyCode</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam VerifyCode</shortDescription>
+        <value>Verify Code</value>
+    </labels>
+    <labels>
+        <fullName>Exam_InstructionsTitle</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam InstructionsTitle</shortDescription>
+        <value>Exam Instructions</value>
+    </labels>
+    <labels>
+        <fullName>Exam_Instruction1</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam Instruction1</shortDescription>
+        <value>You have limited time to complete the exam once started.</value>
+    </labels>
+    <labels>
+        <fullName>Exam_Instruction2</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam Instruction2</shortDescription>
+        <value>Do not refresh or close the browser window.</value>
+    </labels>
+    <labels>
+        <fullName>Exam_Instruction3</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam Instruction3</shortDescription>
+        <value>Copy, paste, cut, or similar actions are prohibited.</value>
+    </labels>
+    <labels>
+        <fullName>Exam_Instruction4</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam Instruction4</shortDescription>
+        <value>Avoid switching tabs or copying questions.</value>
+    </labels>
+    <labels>
+        <fullName>Exam_Instruction5</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam Instruction5</shortDescription>
+        <value>Once submitted, answers cannot be changed.</value>
+    </labels>
+    <labels>
+        <fullName>Exam_AcceptTerms</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam AcceptTerms</shortDescription>
+        <value>I accept the terms and wish to start the exam</value>
+    </labels>
+    <labels>
+        <fullName>Exam_StartExam</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam StartExam</shortDescription>
+        <value>Start Exam</value>
+    </labels>
+    <labels>
+        <fullName>Exam_ThankYouTitle</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam ThankYouTitle</shortDescription>
+        <value>Thank You!</value>
+    </labels>
+    <labels>
+        <fullName>Exam_ThankYouMessage</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam ThankYouMessage</shortDescription>
+        <value>Your exam has been submitted successfully. You may now close this window.</value>
+    </labels>
+    <labels>
+        <fullName>Exam_Err_Required</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam Err Required</shortDescription>
+        <value>Email and verification code are required.</value>
+    </labels>
+    <labels>
+        <fullName>Exam_Err_Invalid</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam Err Invalid</shortDescription>
+        <value>Invalid email or verification code.</value>
+    </labels>
+    <labels>
+        <fullName>Exam_Err_AlreadyAttempted</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam Err AlreadyAttempted</shortDescription>
+        <value>You have already attempted this exam.</value>
+    </labels>
+    <labels>
+        <fullName>Exam_Err_NotReady</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam Err NotReady</shortDescription>
+        <value>Exam questions are not ready yet. Please contact the recruiter.</value>
+    </labels>
+    <labels>
+        <fullName>Exam_Err_InvalidAnswers</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam Err InvalidAnswers</shortDescription>
+        <value>Invalid answers submitted.</value>
+    </labels>
+    <labels>
+        <fullName>Exam_Err_SaveFailed</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam Err SaveFailed</shortDescription>
+        <value>We could not save your answers. Please try again or contact the recruiter.</value>
+    </labels>
+    <labels>
+        <fullName>Exam_Err_Unexpected</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam Err Unexpected</shortDescription>
+        <value>Something unexpected happened. Please contact the recruiter.</value>
+    </labels>
+    <labels>
+        <fullName>Exam_Err_LoadFailed</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam Err LoadFailed</shortDescription>
+        <value>Something went wrong while loading the exam.</value>
+    </labels>
+    <labels>
+        <fullName>Exam_Err_SubmitFailed</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam Err SubmitFailed</shortDescription>
+        <value>Error while submitting answers.</value>
+    </labels>
+    <labels>
+        <fullName>Exam_Msg_Submitted</fullName>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Exam Msg Submitted</shortDescription>
+        <value>Test submitted successfully.</value>
+    </labels>
+</CustomLabels>

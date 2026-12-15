@@ -1,0 +1,194 @@
+<template>
+    <!-- Toast: announced to screen readers -->
+    <template lwc:if={showToast}>
+        <div class={toastType} role="alert" aria-live="assertive">
+            <span>{toastMessage}</span>
+        </div>
+    </template>
+
+    <!-- Exam screen (full width) -->
+    <template lwc:if={isExamStep}>
+        <div class="exam-screen">
+            <div class="fixed-header">
+                <h1 class="heading">{label.examTitle}</h1>
+                <div class="timer" role="timer" aria-live="off">{label.timeLeft}: {formattedTime}</div>
+                <lightning-button
+                    class="btn-general"
+                    variant="brand"
+                    label={label.submitTest}
+                    onclick={handleSubmit}>
+                </lightning-button>
+            </div>
+
+            <div class="exam-body">
+                <template for:each={questions} for:item="q">
+                    <div key={q.id} class="question">
+                        <p class="question-text"><strong>{q.number}. {q.question}</strong></p>
+                        <lightning-textarea
+                            label={label.yourAnswer}
+                            value={q.answer}
+                            data-id={q.id}
+                            onchange={handleAnswerChange}>
+                        </lightning-textarea>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Time's up modal (submits automatically) -->
+            <template lwc:if={showTimeUpModal}>
+                <section
+                    role="alertdialog"
+                    tabindex="-1"
+                    aria-modal="true"
+                    aria-labelledby="timeup-title"
+                    aria-describedby="timeup-desc"
+                    class="slds-modal slds-fade-in-open">
+                    <div class="slds-modal__container">
+                        <header class="slds-modal__header">
+                            <h2 id="timeup-title" class="slds-modal__title slds-hyphenate">{label.timeUpTitle}</h2>
+                        </header>
+                        <div class="slds-modal__content time-modal">
+                            <p id="timeup-desc" class="confirm-message">{label.timeUpMessage}</p>
+                        </div>
+                    </div>
+                </section>
+                <div class="slds-backdrop slds-backdrop_open"></div>
+            </template>
+
+            <!-- Confirm submit modal -->
+            <template lwc:if={showConfirmModal}>
+                <section
+                    role="alertdialog"
+                    tabindex="-1"
+                    aria-modal="true"
+                    aria-labelledby="confirm-title"
+                    aria-describedby="confirm-desc"
+                    class="slds-modal slds-fade-in-open">
+                    <div class="slds-modal__container">
+                        <header class="slds-modal__header">
+                            <h2 id="confirm-title" class="slds-modal__title slds-hyphenate">{label.confirmTitle}</h2>
+                        </header>
+                        <div class="slds-modal__content time-modal">
+                            <p id="confirm-desc" class="confirm-message">{label.confirmMessage}</p>
+                        </div>
+                        <footer class="slds-modal__footer slds-modal__footer_directional modal-footer">
+                            <lightning-button
+                                class="btn-cancel"
+                                variant="neutral"
+                                label={label.cancel}
+                                onclick={cancelSubmit}>
+                            </lightning-button>
+                            <lightning-button
+                                class="btn-general"
+                                variant="brand"
+                                label={label.ok}
+                                onclick={okSubmit}
+                                disabled={isSubmitting}>
+                            </lightning-button>
+                        </footer>
+                    </div>
+                </section>
+                <div class="slds-backdrop slds-backdrop_open"></div>
+            </template>
+        </div>
+    </template>
+
+    <!-- Email / code / instructions / done (split layout) -->
+    <template lwc:else>
+        <main class="split-container">
+            <div class="left-panel">
+                <div class="main-card">
+
+                    <template lwc:if={isEmailStep}>
+                        <div class="intro-screen">
+                            <h1 class="heading">{label.welcomeTitle}</h1>
+                            <p class="slds-m-top_small slds-m-bottom_medium">{label.emailPrompt}</p>
+                            <lightning-input
+                                type="email"
+                                label={label.email}
+                                variant="label-hidden"
+                                autocomplete="email"
+                                required
+                                value={email}
+                                onchange={handleEmailChange}
+                                class="slds-m-bottom_medium email-input">
+                            </lightning-input>
+                            <lightning-button
+                                class="btn-general"
+                                variant="brand"
+                                label={label.next}
+                                onclick={goToCodeStep}
+                                disabled={isNextDisabled}>
+                            </lightning-button>
+                        </div>
+                    </template>
+
+                    <template lwc:elseif={isCodeStep}>
+                        <div class="card">
+                            <h1 class="heading">{label.codeTitle}</h1>
+                            <p class="slds-m-top_small slds-m-bottom_medium">{label.codePrompt}</p>
+                            <lightning-input
+                                type="text"
+                                label={label.verificationCode}
+                                variant="label-hidden"
+                                autocomplete="one-time-code"
+                                required
+                                value={verificationCode}
+                                onchange={handleCodeChange}
+                                class="slds-m-bottom_medium">
+                            </lightning-input>
+                            <lightning-button
+                                class="btn-general"
+                                variant="brand"
+                                label={label.verifyCode}
+                                onclick={handleVerifyCode}
+                                disabled={isVerifyDisabled}>
+                            </lightning-button>
+                        </div>
+                    </template>
+
+                    <template lwc:elseif={isInstructionStep}>
+                        <div class="instruction-card">
+                            <h1 class="heading">{label.instructionsTitle}</h1>
+                            <ul class="instruction-list">
+                                <li><span aria-hidden="true">🕒</span> {label.instruction1}</li>
+                                <li><span aria-hidden="true">✏️</span> {label.instruction2}</li>
+                                <li><span aria-hidden="true">🚫</span> {label.instruction3}</li>
+                                <li><span aria-hidden="true">📵</span> {label.instruction4}</li>
+                                <li><span aria-hidden="true">✅</span> {label.instruction5}</li>
+                            </ul>
+                            <div class="checkbox-container">
+                                <lightning-input
+                                    type="checkbox"
+                                    label={label.acceptTerms}
+                                    checked={isAccepted}
+                                    onchange={handleAcceptChange}>
+                                </lightning-input>
+                            </div>
+                            <lightning-button
+                                class="btn-general"
+                                variant="brand"
+                                label={label.startExam}
+                                onclick={startExam}
+                                disabled={isStartExamDisabled}>
+                            </lightning-button>
+                        </div>
+                    </template>
+
+                    <template lwc:else>
+                        <div class="card">
+                            <h1 class="heading">{label.thankYouTitle}</h1>
+                            <p class="slds-m-top_small">{label.thankYouMessage}</p>
+                        </div>
+                    </template>
+
+                </div>
+            </div>
+
+            <!-- Decorative image: <img> instead of an inline style binding (no CSP / linter issues) -->
+            <div class="right-panel" aria-hidden="true">
+                <img class="right-panel-image" src={backgroundUrl} alt="" />
+            </div>
+        </main>
+    </template>
+</template>

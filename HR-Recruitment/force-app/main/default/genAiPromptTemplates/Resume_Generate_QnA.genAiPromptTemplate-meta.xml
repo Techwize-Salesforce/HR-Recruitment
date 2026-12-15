@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPromptTemplate xmlns="http://soap.sforce.com/2006/04/metadata">
+    <developerName>Resume_Generate_QnA</developerName>
+    <masterLabel>Resume Generate QnA</masterLabel>
+    <overridable>false</overridable>
+    <templateVersions>
+        <content>You are an expert interviewer. Based ONLY on the resume text provided in the variable {!Input:resumeText}, generate exactly 10 concise interview questions tailored to the candidate&apos;s experience and skills.
+
+Output requirements (MUST follow exactly):
+1. Return valid JSON **only** (no commentary or markdown).
+2. Use this exact schema:
+
+{
+ &quot;questions&quot;: [
+ {&quot;index&quot;: 1, &quot;question&quot;: &quot;Question text 1&quot;},
+ {&quot;index&quot;: 2, &quot;question&quot;: &quot;Question text 2&quot;},
+ ...
+ {&quot;index&quot;: 10, &quot;question&quot;: &quot;Question text 10&quot;}
+ ]
+}
+
+3. Each &quot;question&quot; must be plain text, under 200 characters, and focused on skills/experience in the resume.
+4. If fewer than 10 good questions can be generated, still return 10 objects; use empty string &quot;&quot; for any missing questions.
+5. Do NOT include any extra keys, comments, or explanation — the response MUST be parseable JSON using the schema above.
+
+Resume:
+{!Input:resumeText}
+</content>
+        <inputs>
+            <apiName>resumeText</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>resumeText</masterLabel>
+            <referenceName>Input:resumeText</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultOpenAIGPT4OmniMini</primaryModel>
+        <status>Published</status>
+        <versionIdentifier>asFho3is9UWZVfoPUCKKaW/S4FPfwRq0g/aZHBXTWsA=_1</versionIdentifier>
+    </templateVersions>
+    <type>einstein_gpt__flex</type>
+    <visibility>Global</visibility>
+</GenAiPromptTemplate>
