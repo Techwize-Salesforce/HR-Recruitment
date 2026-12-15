@@ -146,6 +146,8 @@
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
 }
 
+.fixed-header h2 { margin: 0; }
+
 .timer {
     font-size: clamp(16px, 2.2vw, 20px);
     font-weight: 600;
@@ -246,7 +248,7 @@
 /* Tablets, iPad portrait, large phones landscape (<=900px) -> stack layout */
 @media (max-width: 900px) {
     .split-container {
-        flex-direction: column-reverse; /* form first, image banner below */
+        flex-direction: column; /* form first, image banner below */
     }
     .left-panel {
         flex: 1 1 auto;
@@ -270,7 +272,8 @@
     .fixed-header {
         padding: 0.5rem 0.75rem;
     }
-    .fixed-header .btn-general { flex: 1 1 100%; }   /* full-width submit */
+    .fixed-header h2 { display: none; }   /* leaves room for the questions */
+    .fixed-header .btn-general { flex: 0 0 auto; }
 
     .exam-screen { padding: 0.5rem; }
     .exam-body   { padding: 0.5rem 0; }
