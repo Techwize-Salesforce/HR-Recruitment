@@ -1,4 +1,4 @@
-@isTest
+@IsTest
 private class ClaudeQuestionServiceTest
 {
     @TestSetup
@@ -20,7 +20,7 @@ private class ClaudeQuestionServiceTest
         }
     }
 
-    @isTest
+    @IsTest
     static void success_returnsQuestionsAndSendsHeaders()
     {
         HRTestDataFactory.setMock(200, HRTestDataFactory.claudeBody(HRTestDataFactory.OK_JSON));
@@ -37,7 +37,7 @@ private class ClaudeQuestionServiceTest
         System.assert(!body.contains('temperature'), 'Claude 5.x rejects temperature');
     }
 
-    @isTest
+    @IsTest
     static void success_ignoresNonTextBlocks()
     {
         String body = JSON.serialize(new Map<String, Object>{
@@ -54,7 +54,7 @@ private class ClaudeQuestionServiceTest
         System.assertEquals(2, qs.size());
     }
 
-    @isTest
+    @IsTest
     static void success_nullCountDefaultsToTen()
     {
         HRTestDataFactory.setMock(200, HRTestDataFactory.claudeBody(HRTestDataFactory.OK_JSON));
@@ -65,14 +65,14 @@ private class ClaudeQuestionServiceTest
         System.assert(HRTestDataFactory.lastRequest.getBody().contains('EXACTLY 10'));
     }
 
-    @isTest
+    @IsTest
     static void blankResume_throws()
     {
         System.assert(callThrows('', 2));
         System.assert(callThrows(null, 2));
     }
 
-    @isTest
+    @IsTest
     static void missingOrKeylessConfig_throws()
     {
         delete [SELECT Id FROM AI_Config__c];
@@ -82,7 +82,7 @@ private class ClaudeQuestionServiceTest
         System.assert(callThrows('resume text', 2), 'config without API key');
     }
 
-    @isTest
+    @IsTest
     static void mismatch_throws()
     {
         HRTestDataFactory.setMock(200, HRTestDataFactory.claudeBody(HRTestDataFactory.NO_MATCH_JSON));
@@ -92,7 +92,7 @@ private class ClaudeQuestionServiceTest
         System.assert(thrown);
     }
 
-    @isTest
+    @IsTest
     static void refusalAndTruncation_throw()
     {
         Test.startTest();
@@ -104,7 +104,7 @@ private class ClaudeQuestionServiceTest
         Test.stopTest();
     }
 
-    @isTest
+    @IsTest
     static void emptyContent_throws()
     {
         Test.startTest();
@@ -116,7 +116,7 @@ private class ClaudeQuestionServiceTest
         Test.stopTest();
     }
 
-    @isTest
+    @IsTest
     static void httpErrors_throw()
     {
         Test.startTest();

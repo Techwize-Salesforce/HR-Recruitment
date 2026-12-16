@@ -1,4 +1,4 @@
-@isTest
+@IsTest
 public class HRTestDataFactory
 {
     public static final String RESUME_EMAIL = 'jane.doe@example.com';

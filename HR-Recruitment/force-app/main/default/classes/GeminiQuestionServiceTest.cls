@@ -1,4 +1,4 @@
-@isTest
+@IsTest
 private class GeminiQuestionServiceTest
 {
     @TestSetup
@@ -20,7 +20,7 @@ private class GeminiQuestionServiceTest
         }
     }
 
-    @isTest
+    @IsTest
     static void success_returnsQuestionsAndSendsKeyInHeader()
     {
         HRTestDataFactory.setMock(200, HRTestDataFactory.geminiBody(HRTestDataFactory.OK_JSON));
@@ -35,7 +35,7 @@ private class GeminiQuestionServiceTest
         System.assert(HRTestDataFactory.lastRequest.getBody().contains('responseSchema'));
     }
 
-    @isTest
+    @IsTest
     static void success_capsQuestionsAtRequestedCount()
     {
         HRTestDataFactory.setMock(200, HRTestDataFactory.geminiBody(HRTestDataFactory.THREE_Q_JSON));
@@ -45,7 +45,7 @@ private class GeminiQuestionServiceTest
         System.assertEquals(2, qs.size());
     }
 
-    @isTest
+    @IsTest
     static void success_nullCountDefaultsToTen()
     {
         HRTestDataFactory.setMock(200, HRTestDataFactory.geminiBody(HRTestDataFactory.OK_JSON));
@@ -56,7 +56,7 @@ private class GeminiQuestionServiceTest
         System.assert(HRTestDataFactory.lastRequest.getBody().contains('EXACTLY 10'));
     }
 
-    @isTest
+    @IsTest
     static void success_ignoresThoughtParts()
     {
         String body = JSON.serialize(new Map<String, Object>{
@@ -78,14 +78,14 @@ private class GeminiQuestionServiceTest
         System.assertEquals(2, qs.size());
     }
 
-    @isTest
+    @IsTest
     static void blankResume_throws()
     {
         System.assert(callThrows('', 2));
         System.assert(callThrows(null, 2));
     }
 
-    @isTest
+    @IsTest
     static void missingOrKeylessConfig_throws()
     {
         delete [SELECT Id FROM AI_Config__c];
@@ -95,7 +95,7 @@ private class GeminiQuestionServiceTest
         System.assert(callThrows('resume text', 2), 'config without API key');
     }
 
-    @isTest
+    @IsTest
     static void mismatch_throws()
     {
         HRTestDataFactory.setMock(200, HRTestDataFactory.geminiBody(HRTestDataFactory.NO_MATCH_JSON));
@@ -105,7 +105,7 @@ private class GeminiQuestionServiceTest
         System.assert(thrown);
     }
 
-    @isTest
+    @IsTest
     static void mismatchWithoutMessage_throws()
     {
         HRTestDataFactory.setMock(200, HRTestDataFactory.geminiBody('{"threshold":10}'));
@@ -115,7 +115,7 @@ private class GeminiQuestionServiceTest
         System.assert(thrown);
     }
 
-    @isTest
+    @IsTest
     static void unreadableModelOutput_throws()
     {
         HRTestDataFactory.setMock(200, HRTestDataFactory.geminiBody('definitely not json'));
@@ -125,7 +125,7 @@ private class GeminiQuestionServiceTest
         System.assert(thrown);
     }
 
-    @isTest
+    @IsTest
     static void emptyOrBlockedResponses_throw()
     {
         Test.startTest();
@@ -140,7 +140,7 @@ private class GeminiQuestionServiceTest
         Test.stopTest();
     }
 
-    @isTest
+    @IsTest
     static void httpErrors_throw()
     {
         Test.startTest();

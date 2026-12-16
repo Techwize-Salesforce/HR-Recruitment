@@ -1,4 +1,4 @@
-@isTest
+@IsTest
 private class LLMQuestionUtilTest
 {
     private static Boolean parseThrows(String modelText, Integer n)
@@ -22,14 +22,14 @@ private class LLMQuestionUtilTest
         return res;
     }
 
-    @isTest
+    @IsTest
     static void truncateResume_cutsLongTextOnly()
     {
         System.assertEquals(LLMQuestionUtil.MAX_RESUME_CHARS, LLMQuestionUtil.truncateResume('a'.repeat(LLMQuestionUtil.MAX_RESUME_CHARS + 500)).length());
         System.assertEquals('short resume', LLMQuestionUtil.truncateResume('short resume'));
     }
 
-    @isTest
+    @IsTest
     static void buildSystemPrompt_includesCountAndExtraNote()
     {
         String withNote = LLMQuestionUtil.buildSystemPrompt(3, 'EXTRA_NOTE_TEXT');
@@ -42,7 +42,7 @@ private class LLMQuestionUtilTest
         System.assert(!withoutNote.contains('EXTRA_NOTE_TEXT'));
     }
 
-    @isTest
+    @IsTest
     static void buildUserPrompt_handlesNullJobDescription()
     {
         String prompt = LLMQuestionUtil.buildUserPrompt('resume body', null, 4);
@@ -53,7 +53,7 @@ private class LLMQuestionUtilTest
         System.assert(withJd.contains('jd body'));
     }
 
-    @isTest
+    @IsTest
     static void buildStrictSchema_requiresAllKeys()
     {
         Map<String, Object> schema = LLMQuestionUtil.buildStrictSchema();
@@ -66,7 +66,7 @@ private class LLMQuestionUtilTest
         System.assert(props.containsKey('questions'));
     }
 
-    @isTest
+    @IsTest
     static void parseQuestions_returnsQuestions()
     {
         List<String> qs = LLMQuestionUtil.parseQuestions(HRTestDataFactory.OK_JSON, 5);
@@ -74,20 +74,20 @@ private class LLMQuestionUtilTest
         System.assertEquals('Q1?', qs[0]);
     }
 
-    @isTest
+    @IsTest
     static void parseQuestions_capsAtRequestedCount()
     {
         System.assertEquals(2, LLMQuestionUtil.parseQuestions(HRTestDataFactory.THREE_Q_JSON, 2).size());
     }
 
-    @isTest
+    @IsTest
     static void parseQuestions_toleratesMarkdownFence()
     {
         String fenced = '```json\n' + HRTestDataFactory.OK_JSON + '\n```';
         System.assertEquals(2, LLMQuestionUtil.parseQuestions(fenced, 5).size());
     }
 
-    @isTest
+    @IsTest
     static void parseQuestions_skipsBlankQuestions()
     {
         String json = '{"threshold":80,"questions":[{"index":1,"question":"  "},{"index":2,"question":" Real? "}]}';
@@ -96,21 +96,21 @@ private class LLMQuestionUtilTest
         System.assertEquals('Real?', qs[0]);
     }
 
-    @isTest
+    @IsTest
     static void parseQuestions_mismatchThrows()
     {
         System.assert(parseThrows(HRTestDataFactory.NO_MATCH_JSON, 2), 'AI message present');
         System.assert(parseThrows('{"threshold":10}', 2), 'no message and no questions');
     }
 
-    @isTest
+    @IsTest
     static void parseQuestions_unreadableThrows()
     {
         System.assert(parseThrows('this is not json', 2));
         System.assert(parseThrows(null, 2));
     }
 
-    @isTest
+    @IsTest
     static void cleanJson_extractsObject()
     {
         System.assertEquals('{"a":1}', LLMQuestionUtil.cleanJson('noise {"a":1} noise'));
@@ -118,7 +118,7 @@ private class LLMQuestionUtilTest
         System.assertEquals('no braces', LLMQuestionUtil.cleanJson('no braces'));
     }
 
-    @isTest
+    @IsTest
     static void friendlyError_mapsStatusCodes()
     {
         String body = '{"error":{"message":"detail from api"}}';

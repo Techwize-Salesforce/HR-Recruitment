@@ -1,4 +1,4 @@
-@isTest
+@IsTest
 private class ProcessResumeControllerTest
 {
     @TestSetup
@@ -52,7 +52,7 @@ private class ProcessResumeControllerTest
 
     // ---------------------------------------------------------------- simple lookups
 
-    @isTest
+    @IsTest
     static void lookups_returnSetupData()
     {
         System.assertEquals(1, ProcessResumeController.getTechnologyNames().size());
@@ -62,7 +62,7 @@ private class ProcessResumeControllerTest
 
     // ---------------------------------------------------------------- getVerificationCode
 
-    @isTest
+    @IsTest
     static void getVerificationCode_coversEveryOutcome()
     {
         Id jdId = jd().Id;
@@ -83,7 +83,7 @@ private class ProcessResumeControllerTest
 
     // ---------------------------------------------------------------- createCandidateWithFile
 
-    @isTest
+    @IsTest
     static void createCandidate_newCandidate_savesCandidateFileAndQuestions()
     {
         mockGeminiOk();
@@ -108,7 +108,7 @@ private class ProcessResumeControllerTest
         System.assertEquals('Jane Resume', links[0].ContentDocument.Title);
     }
 
-    @isTest
+    @IsTest
     static void createCandidate_existingCandidate_replacesOldResume()
     {
         Candidate__c existing = HRTestDataFactory.createCandidate(HRTestDataFactory.RESUME_EMAIL, jd().Id, 'Salesforce', 'old text', null);
@@ -131,7 +131,7 @@ private class ProcessResumeControllerTest
         System.assertEquals(2, [SELECT COUNT() FROM Question_Answer__c WHERE Candidate__c = :existing.Id]);
     }
 
-    @isTest
+    @IsTest
     static void createCandidate_docxIsAccepted_andLongTextIsTrimmed()
     {
         mockGeminiOk();
@@ -147,7 +147,7 @@ private class ProcessResumeControllerTest
         System.assert(cand.Resume_Text__c.length() <= 131072, 'must fit the Long Text Area limit');
     }
 
-    @isTest
+    @IsTest
     static void createCandidate_rejectsBadInput_andSavesNothing()
     {
         System.assert(createThrows('', fileBase64(), HRTestDataFactory.RESUME_TEXT), 'blank file name');
@@ -161,7 +161,7 @@ private class ProcessResumeControllerTest
         System.assertEquals(0, [SELECT COUNT() FROM ContentVersion]);
     }
 
-    @isTest
+    @IsTest
     static void createCandidate_aiMismatch_leavesNothingBehind()
     {
         HRTestDataFactory.setMock(200, HRTestDataFactory.geminiBody(HRTestDataFactory.NO_MATCH_JSON));
@@ -178,7 +178,7 @@ private class ProcessResumeControllerTest
 
     // ---------------------------------------------------------------- reGenerateQuestions
 
-    @isTest
+    @IsTest
     static void reGenerate_usesStoredResumeText()
     {
         Candidate__c cand = HRTestDataFactory.createCandidate('regen@example.com', jd().Id, 'Salesforce', HRTestDataFactory.RESUME_TEXT, null);
@@ -192,7 +192,7 @@ private class ProcessResumeControllerTest
         System.assertEquals(2, [SELECT COUNT() FROM Question_Answer__c WHERE Candidate__c = :cand.Id]);
     }
 
-    @isTest
+    @IsTest
     static void reGenerate_failsWithoutStoredTextOrCandidate()
     {
         Candidate__c noText = HRTestDataFactory.createCandidate('notext@example.com', jd().Id, 'Salesforce', null, null);
@@ -222,7 +222,7 @@ private class ProcessResumeControllerTest
 
     // ---------------------------------------------------------------- emails
 
-    @isTest
+    @IsTest
     static void sendEmailToCandidate_unknownCandidate_reportsFailure()
     {
         Map<String, Object> res = ProcessResumeController.sendEmailToCandidate(fakeCandidateId());
@@ -231,7 +231,7 @@ private class ProcessResumeControllerTest
 
     // The sender is an org-wide email address that may not exist in the org running the tests.
     // Either the email goes out (code saved on the candidate) or the setup problem is reported as an error.
-    @isTest
+    @IsTest
     static void sendEmailToCandidate_sendsOrReportsSetupProblem()
     {
         Candidate__c cand = HRTestDataFactory.createCandidate('mail@example.com', jd().Id, 'Salesforce', 'resume', 'Not Started');
@@ -254,7 +254,7 @@ private class ProcessResumeControllerTest
         }
     }
 
-    @isTest
+    @IsTest
     static void sendVerificationCode_unknownEmail_returnsMessage()
     {
         String result = ProcessResumeController.sendVerificationCode('nobody@example.com', 'recruiter@example.com');
@@ -263,7 +263,7 @@ private class ProcessResumeControllerTest
 
     // ---------------------------------------------------------------- saveQnA
 
-    @isTest
+    @IsTest
     static void saveQnA_savesAnswersAndMarksSubmitted()
     {
         Candidate__c cand = HRTestDataFactory.createCandidate('exam@example.com', jd().Id, 'Salesforce', 'resume', 'Not Started');
@@ -293,7 +293,7 @@ private class ProcessResumeControllerTest
         System.assertEquals('Submitted', [SELECT Test_Status__c FROM Candidate__c WHERE Id = :cand.Id].Test_Status__c);
     }
 
-    @isTest
+    @IsTest
     static void saveQnA_emptyListChangesNothing_andBadJsonThrows()
     {
         Candidate__c cand = HRTestDataFactory.createCandidate('empty@example.com', jd().Id, 'Salesforce', 'resume', 'Not Started');
@@ -315,7 +315,7 @@ private class ProcessResumeControllerTest
 
     // ---------------------------------------------------------------- getCandidateDetails
 
-    @isTest
+    @IsTest
     static void getCandidateDetails_returnsExamData()
     {
         Candidate__c cand = HRTestDataFactory.createCandidate('details@example.com', jd().Id, 'Salesforce', 'resume', 'Not Started');
@@ -333,7 +333,7 @@ private class ProcessResumeControllerTest
         System.assertEquals('abc@xyz.com', wrapper.recruiterEmail);
     }
 
-    @isTest
+    @IsTest
     static void getCandidateDetails_unknownEmail_throws()
     {
         Boolean thrown = false;

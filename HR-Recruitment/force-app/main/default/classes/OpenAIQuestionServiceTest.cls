@@ -1,4 +1,4 @@
-@isTest
+@IsTest
 private class OpenAIQuestionServiceTest
 {
     @TestSetup
@@ -20,7 +20,7 @@ private class OpenAIQuestionServiceTest
         }
     }
 
-    @isTest
+    @IsTest
     static void success_returnsQuestionsAndSendsBearerKey()
     {
         HRTestDataFactory.setMock(200, HRTestDataFactory.openAiBody(HRTestDataFactory.OK_JSON));
@@ -35,7 +35,7 @@ private class OpenAIQuestionServiceTest
         System.assert(!HRTestDataFactory.lastRequest.getBody().contains('temperature'), 'temperature must not be sent');
     }
 
-    @isTest
+    @IsTest
     static void success_nullCountDefaultsToTen()
     {
         HRTestDataFactory.setMock(200, HRTestDataFactory.openAiBody(HRTestDataFactory.OK_JSON));
@@ -46,14 +46,14 @@ private class OpenAIQuestionServiceTest
         System.assert(HRTestDataFactory.lastRequest.getBody().contains('EXACTLY 10'));
     }
 
-    @isTest
+    @IsTest
     static void blankResume_throws()
     {
         System.assert(callThrows('', 2));
         System.assert(callThrows(null, 2));
     }
 
-    @isTest
+    @IsTest
     static void missingOrKeylessConfig_throws()
     {
         delete [SELECT Id FROM AI_Config__c];
@@ -63,7 +63,7 @@ private class OpenAIQuestionServiceTest
         System.assert(callThrows('resume text', 2), 'config without API key');
     }
 
-    @isTest
+    @IsTest
     static void mismatch_throws()
     {
         HRTestDataFactory.setMock(200, HRTestDataFactory.openAiBody(HRTestDataFactory.NO_MATCH_JSON));
@@ -73,7 +73,7 @@ private class OpenAIQuestionServiceTest
         System.assert(thrown);
     }
 
-    @isTest
+    @IsTest
     static void refusal_throws()
     {
         String body = JSON.serialize(new Map<String, Object>{
@@ -91,7 +91,7 @@ private class OpenAIQuestionServiceTest
         System.assert(thrown);
     }
 
-    @isTest
+    @IsTest
     static void truncatedOutput_throws()
     {
         String body = JSON.serialize(new Map<String, Object>{
@@ -109,7 +109,7 @@ private class OpenAIQuestionServiceTest
         System.assert(thrown);
     }
 
-    @isTest
+    @IsTest
     static void emptyResponses_throw()
     {
         Test.startTest();
@@ -124,7 +124,7 @@ private class OpenAIQuestionServiceTest
         Test.stopTest();
     }
 
-    @isTest
+    @IsTest
     static void httpErrors_throw()
     {
         Test.startTest();

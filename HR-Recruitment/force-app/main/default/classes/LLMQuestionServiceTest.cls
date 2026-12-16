@@ -1,7 +1,7 @@
-@isTest
+@IsTest
 private class LLMQuestionServiceTest
 {
-    @isTest
+    @IsTest
     static void routesToGemini()
     {
         HRTestDataFactory.createAiConfig('gemini', 'gemini-test', 'gem-key', '');
@@ -15,7 +15,7 @@ private class LLMQuestionServiceTest
         System.assertEquals('gem-key', HRTestDataFactory.lastRequest.getHeader('x-goog-api-key'));
     }
 
-    @isTest
+    @IsTest
     static void routesToOpenAI()
     {
         HRTestDataFactory.createAiConfig('openai', 'gpt-test', 'oa-key', '');
@@ -29,7 +29,7 @@ private class LLMQuestionServiceTest
         System.assertEquals('Bearer oa-key', HRTestDataFactory.lastRequest.getHeader('Authorization'));
     }
 
-    @isTest
+    @IsTest
     static void routesToClaude()
     {
         HRTestDataFactory.createAiConfig('claude', 'claude-test', 'cl-key', '2023-06-01');
@@ -43,7 +43,7 @@ private class LLMQuestionServiceTest
         System.assertEquals('cl-key', HRTestDataFactory.lastRequest.getHeader('x-api-key'));
     }
 
-    @isTest
+    @IsTest
     static void unsupportedProvider_throws()
     {
         try
@@ -69,7 +69,7 @@ private class LLMQuestionServiceTest
 
     // The dispatcher reads cfg[0] without checking the list, so today this surfaces as a ListException.
     // Asserting "some exception" keeps the test valid after the dispatcher gets a friendlier error.
-    @isTest
+    @IsTest
     static void noConfiguredProvider_throws()
     {
         Boolean thrown = false;
