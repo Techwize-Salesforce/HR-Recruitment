@@ -57,28 +57,6 @@ private class ProcessResumeControllerTest
     {
         System.assertEquals(1, ProcessResumeController.getTechnologyNames().size());
         System.assertEquals(1, ProcessResumeController.getJobDescriptions().size());
-        System.assertEquals(1, ProcessResumeController.getExamDuration().size());
-    }
-
-    // ---------------------------------------------------------------- getVerificationCode
-
-    @IsTest
-    static void getVerificationCode_coversEveryOutcome()
-    {
-        Id jdId = jd().Id;
-
-        System.assert(ProcessResumeController.getVerificationCode('nobody@example.com').contains('No candidate found'));
-
-        HRTestDataFactory.createCandidate('done@example.com', jdId, 'Salesforce', 'resume', 'Submitted');
-        System.assert(ProcessResumeController.getVerificationCode('done@example.com').contains('already attempted'));
-
-        Candidate__c withCode = HRTestDataFactory.createCandidate('ready@example.com', jdId, 'Salesforce', 'resume', 'Not Started');
-        withCode.Verification_Code__c = '123456';
-        update withCode;
-        System.assertEquals('123456', ProcessResumeController.getVerificationCode('ready@example.com'));
-
-        HRTestDataFactory.createCandidate('nocode@example.com', jdId, 'Salesforce', 'resume', 'Not Started');
-        System.assert(ProcessResumeController.getVerificationCode('nocode@example.com').contains('not exist'));
     }
 
     // ---------------------------------------------------------------- createCandidateWithFile
@@ -259,92 +237,5 @@ private class ProcessResumeControllerTest
     {
         String result = ProcessResumeController.sendVerificationCode('nobody@example.com', 'recruiter@example.com');
         System.assert(result.contains('No candidate found'));
-    }
-
-    // ---------------------------------------------------------------- saveQnA
-
-    @IsTest
-    static void saveQnA_savesAnswersAndMarksSubmitted()
-    {
-        Candidate__c cand = HRTestDataFactory.createCandidate('exam@example.com', jd().Id, 'Salesforce', 'resume', 'Not Started');
-        Question_Answer__c q1 = new Question_Answer__c(Candidate__c = cand.Id, Question__c = 'Q1?', Answer__c = '');
-        Question_Answer__c q2 = new Question_Answer__c(Candidate__c = cand.Id, Question__c = 'Q2?', Answer__c = '');
-        insert new List<Question_Answer__c>{ q1, q2 };
-
-        ProcessResumeController.QuestionsAnswerWrapper w1 = new ProcessResumeController.QuestionsAnswerWrapper();
-        w1.id = q1.Id;
-        w1.question = 'Q1?';
-        w1.answer = 'My answer';
-        ProcessResumeController.QuestionsAnswerWrapper w2 = new ProcessResumeController.QuestionsAnswerWrapper();
-        w2.id = q2.Id;
-        w2.question = 'Q2?';
-        w2.answer = '';
-
-        Test.startTest();
-        ProcessResumeController.saveQnA(String.valueOf(cand.Id), 'Salesforce',
-            JSON.serialize(new List<ProcessResumeController.QuestionsAnswerWrapper>{ w1, w2 }), 'recruiter@example.com');
-        Test.stopTest();
-
-        Question_Answer__c saved1 = [SELECT Answer__c, Is_Answered__c FROM Question_Answer__c WHERE Id = :q1.Id];
-        Question_Answer__c saved2 = [SELECT Answer__c, Is_Answered__c FROM Question_Answer__c WHERE Id = :q2.Id];
-        System.assertEquals('My answer', saved1.Answer__c);
-        System.assertEquals(true, saved1.Is_Answered__c);
-        System.assertEquals(false, saved2.Is_Answered__c);
-        System.assertEquals('Submitted', [SELECT Test_Status__c FROM Candidate__c WHERE Id = :cand.Id].Test_Status__c);
-    }
-
-    @IsTest
-    static void saveQnA_emptyListChangesNothing_andBadJsonThrows()
-    {
-        Candidate__c cand = HRTestDataFactory.createCandidate('empty@example.com', jd().Id, 'Salesforce', 'resume', 'Not Started');
-
-        ProcessResumeController.saveQnA(String.valueOf(cand.Id), 'Salesforce', '[]', 'recruiter@example.com');
-        System.assertEquals('Not Started', [SELECT Test_Status__c FROM Candidate__c WHERE Id = :cand.Id].Test_Status__c);
-
-        Boolean thrown = false;
-        try
-        {
-            ProcessResumeController.saveQnA(String.valueOf(cand.Id), 'Salesforce', 'not json', 'recruiter@example.com');
-        }
-        catch (AuraHandledException e)
-        {
-            thrown = true;
-        }
-        System.assert(thrown);
-    }
-
-    // ---------------------------------------------------------------- getCandidateDetails
-
-    @IsTest
-    static void getCandidateDetails_returnsExamData()
-    {
-        Candidate__c cand = HRTestDataFactory.createCandidate('details@example.com', jd().Id, 'Salesforce', 'resume', 'Not Started');
-        insert new List<Question_Answer__c>{
-            new Question_Answer__c(Candidate__c = cand.Id, Question__c = 'Q1?', Answer__c = ''),
-            new Question_Answer__c(Candidate__c = cand.Id, Question__c = 'Q2?', Answer__c = '')
-        };
-
-        ProcessResumeController.CandidateWrapper wrapper = ProcessResumeController.getCandidateDetails('details@example.com');
-
-        System.assertEquals(cand.Id, wrapper.candidateId);
-        System.assertEquals('details@example.com', wrapper.candidateEmail);
-        System.assertEquals('Salesforce', wrapper.technologyName);
-        System.assertEquals(2, wrapper.qAnDetails.size());
-        System.assertEquals('abc@xyz.com', wrapper.recruiterEmail);
-    }
-
-    @IsTest
-    static void getCandidateDetails_unknownEmail_throws()
-    {
-        Boolean thrown = false;
-        try
-        {
-            ProcessResumeController.getCandidateDetails('nobody@example.com');
-        }
-        catch (AuraHandledException e)
-        {
-            thrown = true;
-        }
-        System.assert(thrown);
     }
 }

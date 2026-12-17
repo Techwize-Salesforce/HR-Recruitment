@@ -326,3 +326,49 @@
     .fixed-header .btn-general,
     .right-panel { display: none; }
 }
+
+/* Fallback modal & spacing styles for LWR sites where global SLDS CSS may not be loaded */
+.slds-m-top_small { margin-top: 0.75rem; }
+.slds-m-bottom_medium { margin-bottom: 1rem; }
+
+.slds-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9001;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+
+.slds-modal__container {
+    background: #ffffff;
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    max-width: 520px;
+    width: 100%;
+    overflow: hidden;
+}
+
+.slds-modal__header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid #e5e5e5;
+    text-align: center;
+}
+
+.slds-modal__content {
+    padding: 1.25rem;
+}
+
+.slds-modal__footer {
+    padding: 0.75rem 1.25rem;
+    border-top: 1px solid #e5e5e5;
+    background: #f3f3f3;
+}
+
+.slds-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 7, 7, 0.6);
+    z-index: 9000;
+}

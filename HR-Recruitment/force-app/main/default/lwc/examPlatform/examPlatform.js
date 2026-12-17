@@ -1,9 +1,8 @@
-import { LightningElement, track, wire } from 'lwc';
-import LightningAlert from 'lightning/alert';
-import getExamDuration from '@salesforce/apex/ResumeQnAService.getExamDuration';
-import getCandidateDetails from '@salesforce/apex/ResumeQnAService.getCandidateDetails';
-import getVerificationCode from '@salesforce/apex/ResumeQnAService.getVerificationCode';
-import saveQnA from '@salesforce/apex/ResumeQnAService.saveQnA';
+import { LightningElement, track } from 'lwc';
+import checkCandidateEligibility from '@salesforce/apex/ExamPlatformController.checkCandidateEligibility';
+import verifyCode from '@salesforce/apex/ExamPlatformController.verifyCode';
+import getExamDetails from '@salesforce/apex/ExamPlatformController.getExamDetails';
+import submitExamAnswers from '@salesforce/apex/ExamPlatformController.submitExamAnswers';
 import examBackground from '@salesforce/resourceUrl/examBackground';
 
 export default class ExamTracker extends LightningElement {
@@ -18,19 +17,13 @@ export default class ExamTracker extends LightningElement {
     email = '';
     isStartDisabled = true;
     isStartExamDisabled = true;
-    propertiesToOmmitFromQuestions = ['number'];
-    @track allExamTimings;
-    candidateTechnology;
-    candidateId;
     verificationCode = '';
-    generatedVerificationCode;
     backgroundImage = `background-image: url(${examBackground});`;
     showToast = false;
     isAccepted = false;
     toastMessage = '';
     toastType = '';
     showConfirmModal = false;
-    recruiterEmail;
 
     showCustomToast(message, type) {
         this.toastMessage = message;
@@ -49,20 +42,18 @@ export default class ExamTracker extends LightningElement {
     }
 
     getCode() {
-        getVerificationCode({ email: this.email })
+        checkCandidateEligibility({ email: this.email })
             .then(result => {
-                console.log('OUTPUT : ', result);
-                // Error messages from Apex start with "Please" or "You" (includes "Your exam link has expired...")
-                if(result.startsWith('Please') || result.startsWith('You')) {
-                    this.showCustomToast(result, 'error');
-                } else {
-                    console.log('generatedVerificationCode : ', result);
-                    this.generatedVerificationCode = result.trim();
+                if (result && result.isEligible) {
                     this.isEmailVerificationPending = true;
+                } else {
+                    const message = (result && result.message)
+                        ? result.message
+                        : 'Something unexpected has happened. Please contact recruiter for further actions.';
+                    this.showCustomToast(message, 'error');
                 }
             })
-            .catch(error => {
-                console.log('Error while fetching code : ' + JSON.stringify(error));
+            .catch(() => {
                 const message = 'Something unexpected has happened. Please contact recruiter for further actions.';
                 this.showCustomToast(message, 'error');
             });
@@ -73,12 +64,22 @@ export default class ExamTracker extends LightningElement {
     }
 
     handleVerifyCode() {
-        if (this.verificationCode == this.generatedVerificationCode) {
-            this.isEmailVerificationPending = false;
-            this.isInstructionVisible = true;
-        } else {
-            this.showCustomToast('Invalid code. Please try again.', 'error');
+        if (!this.verificationCode) {
+            this.showCustomToast('Please enter your verification code.', 'error');
+            return;
         }
+        verifyCode({ email: this.email, verificationCode: this.verificationCode })
+            .then(isValid => {
+                if (isValid) {
+                    this.isEmailVerificationPending = false;
+                    this.isInstructionVisible = true;
+                } else {
+                    this.showCustomToast('Invalid code. Please try again.', 'error');
+                }
+            })
+            .catch(() => {
+                this.showCustomToast('Invalid code. Please try again.', 'error');
+            });
     }
 
     handleAcceptChange(event) {
@@ -87,27 +88,24 @@ export default class ExamTracker extends LightningElement {
     }
 
     startExam() {
-        getCandidateDetails({ email: this.email })
+        getExamDetails({ email: this.email, verificationCode: this.verificationCode })
             .then(result => {
-                console.log('exam : ' + JSON.stringify(result));
-                this.candidateTechnology = result.technologyName;
-                this.candidateId = result.candidateId;
-                this.recruiterEmail = result.recruiterEmail;
-                // CHANGED: remaining time is calculated by the server, so a refresh does not reset the timer
-                this.timeLeft = result.remainingSeconds;
-                if(result.hasOwnProperty('qAnDetails') && result.qAnDetails.length > 0) {
+                this.timeLeft = result.remainingSeconds != null ? result.remainingSeconds : 0;
+                if (result.qAnDetails && result.qAnDetails.length > 0) {
                     this.initializeQuestions(result.qAnDetails);
                     this.isInstructionVisible = false;
                     this.isExamVisible = true;
                     this.startTimer();
                     this.preventProhibitedKeys();
                 } else {
-                    console.log('Questions not generated yet.');
+                    this.showCustomToast('Questions not generated yet. Please contact recruiter.', 'error');
                 }
             })
             .catch(error => {
-                console.log('Error while load exam : ' + JSON.stringify(error));
-                this.showCustomToast('Something wrong while load exam.', 'error');
+                const message = error && error.body && error.body.message
+                    ? error.body.message
+                    : 'Something wrong while loading exam.';
+                this.showCustomToast(message, 'error');
             });
     }
 
@@ -192,14 +190,20 @@ export default class ExamTracker extends LightningElement {
     }
 
     submitTest() {
-        this.propertiesToOmmitFromQuestions.forEach(e => delete this.questions[e]);
-        saveQnA({ candidateId: this.candidateId, technology: this.candidateTechnology, answersList: JSON.stringify(this.questions), recruiterEmail: this.recruiterEmail })
-            .then(result => {
+        const answersPayload = this.questions.map(q => ({
+            id: q.id,
+            answer: q.answer
+        }));
+        submitExamAnswers({
+            email: this.email,
+            verificationCode: this.verificationCode,
+            answersJson: JSON.stringify(answersPayload)
+        })
+            .then(() => {
                 this.showCustomToast('Test submitted successfully.', 'success');
                 this.isExamVisible = false;
             })
-            .catch(error => {
-                console.log('Error while submitting answers : ' + JSON.stringify(error));
+            .catch(() => {
                 const message = 'Error while submitting answers.';
                 this.showCustomToast(message, 'error');
             })
@@ -226,14 +230,5 @@ export default class ExamTracker extends LightningElement {
     disconnectedCallback() {
         clearInterval(this.timerInterval);
         document.removeEventListener('contextmenu', e => e.preventDefault());
-    }
-
-    @wire(getExamDuration, {})
-    allExamDuration({error, data}) {
-        if (error) {
-            console.log('Error while fetching exam duration : ' + error);
-        } else if (data) {
-            this.allExamTimings = data;
-        }
     }
 }
