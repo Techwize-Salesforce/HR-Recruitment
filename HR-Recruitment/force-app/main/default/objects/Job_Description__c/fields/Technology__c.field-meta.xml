@@ -2,7 +2,6 @@
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Technology__c</fullName>
     <deleteConstraint>Restrict</deleteConstraint>
-    <deprecated>false</deprecated>
     <label>Technology</label>
     <referenceTo>Technology__c</referenceTo>
     <relationshipLabel>Job Descriptions</relationshipLabel>

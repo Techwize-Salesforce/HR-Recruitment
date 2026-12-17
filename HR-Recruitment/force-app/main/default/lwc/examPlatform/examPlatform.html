@@ -1,0 +1,109 @@
+<template>
+    <template lwc:if={showToast}>
+        <div class={toastType}>
+            <span>{toastMessage}</span>
+        </div>
+    </template>
+    <!-- Exam Screen (Full width) -->
+    <template lwc:if={isExamVisible}>
+        <div class="exam-screen">
+            <div class="fixed-header">
+                <h2 style="font-size: 20px;">Online Exam</h2>
+                <div class="timer">Time Left: {formattedTime}</div>
+                <button class="btn-general" onclick={handleSubmit}>Submit Test</button>
+            </div>
+            <div class="exam-body">
+                <template for:each={questions} for:item="q">
+                    <div key={q.id} class="question">
+                        <p><strong>{q.number}. {q.question}</strong></p>
+                        <lightning-textarea 
+                            label="Your Answer"
+                            value={q.answer}
+                            data-id={q.id}
+                            onchange={handleAnswerChange}>
+                        </lightning-textarea>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Modal -->
+            <template if:true={showModal}>
+                <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open">
+                    <div class="slds-modal__container">
+                        <header class="slds-modal__header">
+                            <h2 class="slds-text-heading_medium">Time’s Up!</h2>
+                        </header>
+                        <div class="slds-modal__content time-modal">
+                            <p class="confirm-message">Your time has ended. Submitting your test now.</p>
+                        </div>
+                        <footer class="slds-modal__footer">
+                            <button class="btn-general" onclick={confirmSubmit}>OK</button>
+                        </footer>
+                    </div>
+                </section>
+                <div class="slds-backdrop slds-backdrop_open"></div>
+            </template>
+
+            <template if:true={showConfirmModal}>
+                <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open">
+                    <div class="slds-modal__container">
+                        <header class="slds-modal__header">
+                            <h2 class="slds-text-heading_medium">Confirm!</h2>
+                        </header>
+                        <div class="slds-modal__content time-modal">
+                            <p class="confirm-message">Are you sure you want to submit this exam?</p>
+                        </div>
+                        <footer class="slds-modal__footer slds-modal__footer_directional modal-footer">
+                            <button class="btn-cancel" onclick={cancelSubmit}>Cancel</button>
+                            <button class="btn-general" onclick={okSubmit}>OK</button>
+                        </footer>
+                    </div>
+                </section>
+                <div class="slds-backdrop slds-backdrop_open"></div>
+            </template>
+        </div>
+    </template>
+
+    <!-- Email/Verification Screens (Split layout) -->
+    <template lwc:else>
+        <div class="split-container">
+            <div class="left-panel">
+                <div class="main-card">
+                    <template lwc:if={isEmailVerificationPending}>
+                        <div class="card">
+                            <h2 style="font-size: 20px;">Enter Verification Code</h2>
+                            <lightning-input type="text" value={verificationCode} onchange={handleCodeChange} class="slds-m-bottom_medium"></lightning-input>
+                            <button class="btn-general" onclick={handleVerifyCode}>Verify Code</button>
+                        </div>
+                    </template>
+                    <template lwc:elseif={isInstructionVisible}>
+                        <div class="instruction-card">
+                            <h2 style="font-size: 20px;">Exam Instructions</h2>
+                            <ul class="instruction-list">
+                                <li>🕒 You have limited time to complete the exam once started.</li>
+                                <li>✏️ Do not refresh or close the browser window.</li>
+                                <li>🚫 Copy, paste, cut, or similar actions are prohibited.</li>
+                                <li>📵 Avoid switching tabs or copying questions.</li>
+                                <li>✅ Once submitted, answers cannot be changed.</li>
+                            </ul>
+                            <div class="checkbox-container">
+                                <lightning-input type="checkbox" label="I accept the terms and wish to start the exam" checked={isAccepted} onchange={handleAcceptChange}></lightning-input>
+                            </div>
+                            <button class="btn-general" onclick={startExam} disabled={isStartExamDisabled}>Start Exam</button>
+                        </div>
+                    </template>
+                    <template lwc:else>
+                        <div class="intro-screen">
+                            <h2 style="font-size: 20px;">Welcome to the Online Exam</h2>
+                            <p class="slds-m-top_small">Please enter your email address to begin:</p>
+                            <lightning-input type="email" value={email} onchange={handleEmailChange} class="slds-m-bottom_medium email-input"></lightning-input>
+                            <button class="btn-general" onclick={getCode} disabled={isStartDisabled}>Next</button>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <div class="right-panel" style={backgroundImage}></div>
+        </div>
+    </template>
+</template>

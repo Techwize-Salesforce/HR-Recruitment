@@ -2,7 +2,6 @@
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Candidate_Email__c</fullName>
     <caseSensitive>true</caseSensitive>
-    <deprecated>false</deprecated>
     <externalId>false</externalId>
     <label>Candidate Email</label>
     <required>false</required>
