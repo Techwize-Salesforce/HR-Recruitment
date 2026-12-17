@@ -61,7 +61,7 @@ public without sharing class ClaudeQuestionService
         req.setMethod('POST');
         req.setHeader('Content-Type', 'application/json');
         req.setHeader('x-api-key', cfg.API_Key__c);
-        req.setHeader('anthropic-version', cfg.API_Version__c);
+        // req.setHeader('anthropic-version', API_VERSION);
         req.setBody(JSON.serialize(body));
         req.setTimeout(120000);
 
