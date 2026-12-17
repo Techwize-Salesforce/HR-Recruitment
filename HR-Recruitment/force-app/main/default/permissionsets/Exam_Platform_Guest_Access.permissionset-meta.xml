@@ -35,11 +35,6 @@
         <field>Question_Answer__c.Question__c</field>
         <readable>true</readable>
     </fieldPermissions>
-    <fieldPermissions>
-        <editable>false</editable>
-        <field>Technology__c.Duration__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
     <hasActivationRequired>false</hasActivationRequired>
     <label>Exam Platform Guest Access</label>
     <objectPermissions>
