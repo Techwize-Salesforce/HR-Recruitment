@@ -1,8 +1,8 @@
 public without sharing class ProcessResumeController 
 {
-    // Max resume size we hand to the browser as base64 (Apex sync heap is 6 MB: blob + base64 copy must fit)
+    // Max resume size accepted from the browser as base64 (Apex sync heap is 6 MB: base64 string + decoded blob must fit)
     private static final Integer MAX_FILE_BYTES = 2 * 1024 * 1024;
-    private static final Integer MAX_RESUME_TEXT = 131000; // Techwize_HR360__Resume_Text__c Long Text Area limit is 131072
+    private static final Integer MAX_RESUME_TEXT = 131000; // Resume_Text__c Long Text Area limit is 131072
 
     @AuraEnabled(cacheable=true)
     public static List<Technology__C> getTechnologyNames() 
@@ -122,46 +122,17 @@ public without sharing class ProcessResumeController
         }
     }
     
-    // 0. NEW: Hand the uploaded resume to the browser so pdf.js / mammoth.js can extract text client-side
+    // 1. Create Candidate record + save file + generate and save questions
+    //    The file and its text both come from the browser (pdf.js / mammoth.js run in the LWC).
     @AuraEnabled
-    public static Map<String, Object> getResumeFile(Id fileId)
-    {
-        if (fileId == null)
-        {
-            throw new AuraHandledException('File Id is required');
-        }
-        
-        List<ContentVersion> versions = [SELECT Id, Title, FileExtension, VersionData, ContentSize FROM ContentVersion 
-                                         WHERE ContentDocumentId = :fileId AND IsLatest = true LIMIT 1];
-        if (versions.isEmpty())
-        {
-            throw new AuraHandledException('Uploaded file not found.');
-        }
-        
-        ContentVersion cv = versions[0];
-        if (cv.ContentSize > MAX_FILE_BYTES)
-        {
-            throw new AuraHandledException('Resume is too large. Please upload a file smaller than 2 MB.');
-        }
-        
-        Map<String, Object> result = new Map<String, Object>();
-        result.put('base64', EncodingUtil.base64Encode(cv.VersionData));
-        result.put('extension', cv.FileExtension == null ? '' : cv.FileExtension.toLowerCase());
-        result.put('title', cv.Title);
-        return result;
-    }
-    
-    // 1. Create Candidate record + link file + generate and save questions
-    //    resumeText is now extracted in the browser (pdf.js / mammoth.js) and passed in.
-    @AuraEnabled
-    public static Map<String, Object> createCandidateWithFile(Id fileId, String resumeText, String selectedTechnology, String jdId) 
+    public static Map<String, Object> createCandidateWithFile(String fileName, String fileBase64, String resumeText, String selectedTechnology, String jdId) 
     {
         System.debug(':: selectedTechnology :: ' + selectedTechnology);
         Map<String, Object> responseMap = new Map<String, Object>();
         
-        if (fileId == null) 
+        if (String.isBlank(fileName) || String.isBlank(fileBase64)) 
         {
-            throw new AuraHandledException('File Id is required');
+            throw new AuraHandledException('Resume file is required');
         }
         
         if (String.isBlank(resumeText) || resumeText.trim().length() < 30) 
@@ -174,10 +145,18 @@ public without sharing class ProcessResumeController
             resumeText = resumeText.substring(0, MAX_RESUME_TEXT);
         }
         
-        // File name for the candidate record (metadata only, no blob needed)
-        ContentVersion cv = [SELECT Id, Title, FileExtension FROM ContentVersion 
-                             WHERE ContentDocumentId = :fileId AND IsLatest = true LIMIT 1];
-        String fileName = cv.Title + '.' + cv.FileExtension.toLowerCase();
+        // Validate the file that came from the browser (it is saved to Salesforce only after the LLM call succeeds)
+        String ext = fileName.contains('.') ? fileName.substringAfterLast('.').toLowerCase() : '';
+        if (ext != 'pdf' && ext != 'docx') 
+        {
+            throw new AuraHandledException('Unsupported file type. Please upload a PDF or DOCX file.');
+        }
+        
+        Blob fileBlob = EncodingUtil.base64Decode(fileBase64);
+        if (fileBlob.size() > MAX_FILE_BYTES) 
+        {
+            throw new AuraHandledException('Resume is too large. Please upload a file smaller than 2 MB.');
+        }
         
         // Define regex pattern to find email address
         Pattern emailPattern = Pattern.compile('[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}');
@@ -207,6 +186,17 @@ public without sharing class ProcessResumeController
         System.debug('questions generated: ' + questions);
         
         // NOW do DML operations AFTER all callouts are complete
+        
+        // Save the resume file into Salesforce now (after the LLM callout, so no "uncommitted work pending" error)
+        String fileTitle = fileName.substringBeforeLast('.');
+        if (fileTitle.length() > 240)
+        {
+            fileTitle = fileTitle.substring(0, 240);
+        }
+        ContentVersion newCv = new ContentVersion(Title = fileTitle, PathOnClient = fileName, VersionData = fileBlob);
+        insert newCv;
+        Id fileId = [SELECT ContentDocumentId FROM ContentVersion WHERE Id = :newCv.Id LIMIT 1].ContentDocumentId;
+        
         Candidate__c candidate;
         List<Candidate__c> existingCandidates = [SELECT Id, Name FROM Candidate__c WHERE Candidate_Email__c = :extractedEmail LIMIT 1];
         
@@ -241,13 +231,13 @@ public without sharing class ProcessResumeController
             
             // Update resume file name + text
             candidate.Resume_File_Name__c = fileName;
-            candidate.Techwize_HR360__Resume_Text__c = resumeText;
+            candidate.Resume_Text__c = resumeText;
             update candidate;
         } 
         else 
         {
             candidate = new Candidate__c(Candidate_Email__c = extractedEmail, Resume_File_Name__c = fileName, Technology_Name__c = selectedTechnology, 
-                                         Job_Description__c = jdId, Techwize_HR360__Resume_Text__c = resumeText);
+                                         Job_Description__c = jdId, Resume_Text__c = resumeText);
             insert candidate;
             
             ContentDocumentLink cdl = new ContentDocumentLink(ContentDocumentId = fileId, LinkedEntityId = candidate.Id, ShareType = 'V', Visibility = 'AllUsers');
@@ -363,12 +353,12 @@ public without sharing class ProcessResumeController
         
         try
         {
-            Candidate__c candidate = [SELECT Id, Candidate_Email__c, Resume_File_Name__c, Techwize_HR360__Resume_Text__c, Technology_Name__c, Job_Description__c, 
+            Candidate__c candidate = [SELECT Id, Candidate_Email__c, Resume_File_Name__c, Resume_Text__c, Technology_Name__c, Job_Description__c, 
                                       Job_Description__r.Technology__r.Name, Job_Description__r.Technology__r.Number_Of_Questions__c
                                       FROM Candidate__c WHERE Id = :candidateId LIMIT 1];
             
             // Resume text is stored at upload time (extraction now happens in the browser)
-            if (String.isBlank(candidate.Techwize_HR360__Resume_Text__c))
+            if (String.isBlank(candidate.Resume_Text__c))
             {
                 throw new AuraHandledException('No stored resume text for this candidate. Please re-upload the resume.');
             }
@@ -385,7 +375,7 @@ public without sharing class ProcessResumeController
             
             // Format JD and generate new questions (callout BEFORE DML)
             String jobDescriptionText = formatJobDescription(jd);
-            List<String> newQuestions = LLMQuestionService.generateQuestions(candidate.Techwize_HR360__Resume_Text__c, numQuestions, jobDescriptionText);
+            List<String> newQuestions = LLMQuestionService.generateQuestions(candidate.Resume_Text__c, numQuestions, jobDescriptionText);
             
             saveGeneratedQuestions(candidateId, newQuestions);
             

@@ -41,14 +41,22 @@
 
                     <!-- Upload Resume -->
                     <div class="upload-section">
-                        <lightning-file-upload
+                        <!-- <lightning-file-upload
                             label="Upload Resume File"
                             name="fileUploader"
                             accept=".pdf,.docx"
                             onuploadfinished={handleFileUpload}
                             disabled={isLoading}
                             class="custom-file">
-                        </lightning-file-upload>
+                        </lightning-file-upload> -->
+                        <lightning-input
+                            type="file"
+                            label="Upload Resume (.pdf, .docx)"
+                            accept=".pdf,.docx"
+                            onchange={handleResumeFileChange}
+                            disabled={isInputDisabled}
+                            class="custom-file">
+                        </lightning-input>
                     </div>
                 </div>
             </lightning-card>

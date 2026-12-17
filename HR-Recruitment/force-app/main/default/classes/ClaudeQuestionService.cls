@@ -1,7 +1,6 @@
 public without sharing class ClaudeQuestionService
 {
     private static final String ENDPOINT = LLM_Base_URL__mdt.getInstance('Claude').Base_URL__c;
-    // private static final String API_VERSION = '2023-06-01';
     private static final Integer MAX_TOKENS = 4096;
 
     public static List<String> generateQuestions(String resumeText, Integer numQuestions, String jobDescriptionText)
