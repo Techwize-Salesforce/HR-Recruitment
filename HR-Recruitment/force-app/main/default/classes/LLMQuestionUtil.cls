@@ -6,7 +6,7 @@ public without sharing class LLMQuestionUtil
     public static AI_Config__c getActiveConfig()
     {
         List<AI_Config__c> cfg = [
-            SELECT Id, Name, Provider__c, Model__c, API_Key__c, API_Version__c, Is_Configured__c
+            SELECT Id, Name, Provider__c, Model__c, API_Key__c, Is_Configured__c
             FROM AI_Config__c
             WHERE Is_Configured__c = true AND API_Key__c != null
             LIMIT 1
