@@ -15,29 +15,32 @@ private class RegenerateCandidateQuestionsActionTest {
 
     @IsTest
     static void regenerateQuestions_replacesUnansweredAndHandlesErrors() {
-        Candidate__c cand = HRTestDataFactory.createCandidate(
-            'regenaction@example.com', jd().Id, 'Salesforce', HRTestDataFactory.RESUME_TEXT, 'Not Started'
-        );
-        Question_Answer__c oldQa = new Question_Answer__c(Candidate__c = cand.Id, Question__c = 'Old?', Answer__c = '');
-        insert oldQa;
+        HRTestDataFactory.ensureAdminPermissions();
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Candidate__c cand = HRTestDataFactory.createCandidate(
+                'regenaction@example.com', jd().Id, 'Salesforce', HRTestDataFactory.RESUME_TEXT, 'Not Started'
+            );
+            Question_Answer__c oldQa = new Question_Answer__c(Candidate__c = cand.Id, Question__c = 'Old?', Answer__c = '');
+            insert oldQa;
 
-        HRTestDataFactory.setMock(200, HRTestDataFactory.geminiBody(HRTestDataFactory.OK_JSON));
+            HRTestDataFactory.setMock(200, HRTestDataFactory.geminiBody(HRTestDataFactory.OK_JSON));
 
-        RegenerateCandidateQuestionsAction.RegenerateRequest req = new RegenerateCandidateQuestionsAction.RegenerateRequest();
-        req.candidateId = cand.Id;
+            RegenerateCandidateQuestionsAction.RegenerateRequest req = new RegenerateCandidateQuestionsAction.RegenerateRequest();
+            req.candidateId = cand.Id;
 
-        Test.startTest();
-        List<RegenerateCandidateQuestionsAction.RegenerateResult> okRes =
-            RegenerateCandidateQuestionsAction.regenerateQuestions(new List<RegenerateCandidateQuestionsAction.RegenerateRequest>{ req });
-        Test.stopTest();
+            Test.startTest();
+            List<RegenerateCandidateQuestionsAction.RegenerateResult> okRes =
+                RegenerateCandidateQuestionsAction.regenerateQuestions(new List<RegenerateCandidateQuestionsAction.RegenerateRequest>{ req });
+            Test.stopTest();
 
-        System.assertEquals(true, okRes[0].success);
-        System.assertEquals(0, [SELECT COUNT() FROM Question_Answer__c WHERE Id = :oldQa.Id]);
-        System.assertEquals(2, [SELECT COUNT() FROM Question_Answer__c WHERE Candidate__c = :cand.Id]);
+            System.assertEquals(true, okRes[0].success);
+            System.assertEquals(0, [SELECT COUNT() FROM Question_Answer__c WHERE Id = :oldQa.Id]);
+            System.assertEquals(2, [SELECT COUNT() FROM Question_Answer__c WHERE Candidate__c = :cand.Id]);
 
-        RegenerateCandidateQuestionsAction.RegenerateRequest nullReq = new RegenerateCandidateQuestionsAction.RegenerateRequest();
-        List<RegenerateCandidateQuestionsAction.RegenerateResult> errRes =
-            RegenerateCandidateQuestionsAction.regenerateQuestions(new List<RegenerateCandidateQuestionsAction.RegenerateRequest>{ nullReq });
-        System.assertEquals(false, errRes[0].success);
+            RegenerateCandidateQuestionsAction.RegenerateRequest nullReq = new RegenerateCandidateQuestionsAction.RegenerateRequest();
+            List<RegenerateCandidateQuestionsAction.RegenerateResult> errRes =
+                RegenerateCandidateQuestionsAction.regenerateQuestions(new List<RegenerateCandidateQuestionsAction.RegenerateRequest>{ nullReq });
+            System.assertEquals(false, errRes[0].success);
+        }
     }
 }

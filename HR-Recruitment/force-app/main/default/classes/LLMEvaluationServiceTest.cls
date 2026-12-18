@@ -75,17 +75,19 @@ private class LLMEvaluationServiceTest {
             Test_Status__c = status,
             Verification_Code__c = '123456'
         );
-        insert cand;
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            insert cand;
 
-        List<Question_Answer__c> qas = new List<Question_Answer__c>();
-        for (Integer i = 0; i < 3; i++) {
-            qas.add(new Question_Answer__c(
-                Candidate__c = cand.Id,
-                Question__c = 'Question ' + i,
-                Answer__c = 'Answer ' + i
-            ));
+            List<Question_Answer__c> qas = new List<Question_Answer__c>();
+            for (Integer i = 0; i < 3; i++) {
+                qas.add(new Question_Answer__c(
+                    Candidate__c = cand.Id,
+                    Question__c = 'Question ' + i,
+                    Answer__c = 'Answer ' + i
+                ));
+            }
+            insert qas;
         }
-        insert qas;
         return cand.Id;
     }
 
