@@ -42,6 +42,15 @@ private class ExamPlatformControllerTest {
             ExamPlatformController.checkCandidateEligibility('nocode@example.com');
         System.assertEquals(false, noCodeRes.isEligible);
 
+        Candidate__c future = HRTestDataFactory.createCandidate('future@example.com', jdId, 'Salesforce', 'resume', 'Not Started');
+        future.Verification_Code__c = '777777';
+        future.Scheduled_Exam_Time__c = System.now().addHours(2);
+        future.Link_Expiry_Time__c = System.now().addHours(3);
+        update future;
+        ExamPlatformController.VerificationCheckResult futureRes =
+            ExamPlatformController.checkCandidateEligibility('future@example.com');
+        System.assertEquals(false, futureRes.isEligible);
+
         Candidate__c ready = HRTestDataFactory.createCandidate('ready@example.com', jdId, 'Salesforce', 'resume', 'Not Started');
         ready.Verification_Code__c = '654321';
         update ready;

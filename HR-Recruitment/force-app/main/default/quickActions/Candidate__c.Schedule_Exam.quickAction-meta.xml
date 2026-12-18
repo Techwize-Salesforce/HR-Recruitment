@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<QuickAction xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Schedule the candidate exam date/time, calculate link expiration, and send the configured exam link via email.</description>
+    <flowDefinition>Schedule_Candidate_Exam</flowDefinition>
+    <label>Schedule Exam</label>
+    <optionsCreateFeedItem>false</optionsCreateFeedItem>
+    <type>Flow</type>
+</QuickAction>

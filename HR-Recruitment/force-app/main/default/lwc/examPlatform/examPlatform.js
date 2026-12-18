@@ -109,7 +109,14 @@ export default class ExamTracker extends LightningElement {
             });
     }
 
-    connectedCallback() {}
+    connectedCallback() {
+        const params = new URLSearchParams(window.location.search);
+        const emailParam = params.get('email');
+        if (emailParam) {
+            this.email = emailParam.trim();
+            this.isStartDisabled = !this.email || !this.email.includes('@');
+        }
+    }
 
     initializeQuestions(listOfQuestions) {
         // Dummy Q&A

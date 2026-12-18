@@ -122,7 +122,7 @@ private class ProcessResumeControllerTest
 
         Id candidateId = (Id) res.get('candidateId');
         Candidate__c cand = [SELECT Resume_Text__c FROM Candidate__c WHERE Id = :candidateId];
-        System.assert(cand.Resume_Text__c.length() <= 131072, 'must fit the Long Text Area limit');
+        System.assert(cand.Resume_Text__c.length() <= Candidate__c.Resume_Text__c.getDescribe().getLength(), 'must fit the Long Text Area limit');
     }
 
     @IsTest
@@ -157,9 +157,11 @@ private class ProcessResumeControllerTest
     // ---------------------------------------------------------------- reGenerateQuestions
 
     @IsTest
-    static void reGenerate_usesStoredResumeText()
+    static void reGenerate_usesStoredResumeText_andReplacesUnanswered()
     {
-        Candidate__c cand = HRTestDataFactory.createCandidate('regen@example.com', jd().Id, 'Salesforce', HRTestDataFactory.RESUME_TEXT, null);
+        Candidate__c cand = HRTestDataFactory.createCandidate('regen@example.com', jd().Id, 'Salesforce', HRTestDataFactory.RESUME_TEXT, 'Not Started');
+        Question_Answer__c oldQa = new Question_Answer__c(Candidate__c = cand.Id, Question__c = 'Old Q?', Answer__c = '');
+        insert oldQa;
         mockGeminiOk();
 
         Test.startTest();
@@ -167,7 +169,42 @@ private class ProcessResumeControllerTest
         Test.stopTest();
 
         System.assertEquals('success', res.get('status'));
+        System.assertEquals(0, [SELECT COUNT() FROM Question_Answer__c WHERE Id = :oldQa.Id], 'old unanswered question must be deleted');
         System.assertEquals(2, [SELECT COUNT() FROM Question_Answer__c WHERE Candidate__c = :cand.Id]);
+    }
+
+    @IsTest
+    static void reGenerate_blocksWhenSubmittedStartedOrAnswered()
+    {
+        Candidate__c submitted = HRTestDataFactory.createCandidate('sub@example.com', jd().Id, 'Salesforce', HRTestDataFactory.RESUME_TEXT, 'Submitted');
+        Boolean threwSubmitted = false;
+        try {
+            ProcessResumeController.reGenerateQuestions(submitted.Id);
+        } catch (AuraHandledException e) {
+            threwSubmitted = true;
+        }
+        System.assert(threwSubmitted, 'must block when exam already submitted');
+
+        Candidate__c started = HRTestDataFactory.createCandidate('started@example.com', jd().Id, 'Salesforce', HRTestDataFactory.RESUME_TEXT, 'Not Started');
+        started.Exam_Start_Time__c = System.now();
+        update started;
+        Boolean threwStarted = false;
+        try {
+            ProcessResumeController.reGenerateQuestions(started.Id);
+        } catch (AuraHandledException e) {
+            threwStarted = true;
+        }
+        System.assert(threwStarted, 'must block when exam already started');
+
+        Candidate__c answered = HRTestDataFactory.createCandidate('ans@example.com', jd().Id, 'Salesforce', HRTestDataFactory.RESUME_TEXT, 'Not Started');
+        insert new Question_Answer__c(Candidate__c = answered.Id, Question__c = 'Q1?', Answer__c = 'My answer', Is_Answered__c = true);
+        Boolean threwAnswered = false;
+        try {
+            ProcessResumeController.reGenerateQuestions(answered.Id);
+        } catch (AuraHandledException e) {
+            threwAnswered = true;
+        }
+        System.assert(threwAnswered, 'must block when a question is already answered');
     }
 
     @IsTest

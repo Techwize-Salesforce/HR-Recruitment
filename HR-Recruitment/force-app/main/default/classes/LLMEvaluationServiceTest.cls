@@ -64,8 +64,13 @@ private class LLMEvaluationServiceTest {
     }
 
     private static Id createCandidateWithQuestions(String status) {
+        Technology__c tech = HRTestDataFactory.createTechnology('Salesforce', 2, 10);
+        Contact recruiter = HRTestDataFactory.createRecruiter('Test', 'Recruiter', 'recruiter@example.com');
+        Job_Description__c jd = HRTestDataFactory.createJobDescription(tech.Id, recruiter.Id);
+
         Candidate__c cand = new Candidate__c(
             Candidate_Email__c = 'candidate@example.com',
+            Job_Description__c = jd.Id,
             Technology_Name__c = 'Salesforce',
             Test_Status__c = status,
             Verification_Code__c = '123456'

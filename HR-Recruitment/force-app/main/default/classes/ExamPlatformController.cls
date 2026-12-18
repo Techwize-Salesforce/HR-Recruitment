@@ -33,7 +33,7 @@ public without sharing class ExamPlatformController {
 
         String normalizedEmail = email.trim();
         List<Candidate__c> candidates = [
-            SELECT Id, Test_Status__c, Verification_Code__c, Link_Expiry_Time__c
+            SELECT Id, Test_Status__c, Verification_Code__c, Scheduled_Exam_Time__c, Link_Expiry_Time__c
             FROM Candidate__c
             WHERE Candidate_Email__c = :normalizedEmail
             LIMIT 1
@@ -49,6 +49,11 @@ public without sharing class ExamPlatformController {
         if (cand.Test_Status__c != 'Not Started') {
             res.isEligible = false;
             res.message = MSG_ALREADY_ATTEMPTED;
+            return res;
+        }
+        if (cand.Scheduled_Exam_Time__c != null && System.now() < cand.Scheduled_Exam_Time__c) {
+            res.isEligible = false;
+            res.message = 'Your exam is scheduled for ' + cand.Scheduled_Exam_Time__c.format() + '. Please return at the scheduled time.';
             return res;
         }
         if (cand.Link_Expiry_Time__c != null && cand.Link_Expiry_Time__c < System.now()) {
@@ -210,12 +215,15 @@ public without sharing class ExamPlatformController {
         if (String.isNotBlank(recruiterEmail)) {
             sendEmailToRecruiter(candidate, technologyName, ownedQuestions.size(), recruiterEmail);
         }
+
+        // Publish after commit so ExamSubmissionTrigger runs as Automated Process (not Guest User)
+        EventBus.publish(new Exam_Submission__e(Candidate_Id__c = String.valueOf(candidate.Id)));
     }
 
     private static Candidate__c findVerifiedCandidate(String email, String verificationCode, Boolean throwOnStatusError) {
         List<Candidate__c> candidates = [
             SELECT Id, Name, Candidate_Email__c, Technology_Name__c, Test_Status__c,
-                   Verification_Code__c, Exam_Start_Time__c, Link_Expiry_Time__c,
+                   Verification_Code__c, Scheduled_Exam_Time__c, Exam_Start_Time__c, Link_Expiry_Time__c,
                    Job_Description__r.Exam_Duration_In_Minutes__c,
                    Job_Description__r.Technology__r.Name,
                    Job_Description__r.Technology__r.Duration__c,
@@ -233,6 +241,12 @@ public without sharing class ExamPlatformController {
         if (cand.Test_Status__c != 'Not Started') {
             if (throwOnStatusError) {
                 throw buildAuraException(MSG_ALREADY_ATTEMPTED);
+            }
+            return null;
+        }
+        if (cand.Scheduled_Exam_Time__c != null && System.now() < cand.Scheduled_Exam_Time__c) {
+            if (throwOnStatusError) {
+                throw buildAuraException('Your exam is scheduled for ' + cand.Scheduled_Exam_Time__c.format() + '. Please return at the scheduled time.');
             }
             return null;
         }

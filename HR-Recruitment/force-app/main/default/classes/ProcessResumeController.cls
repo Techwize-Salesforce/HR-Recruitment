@@ -2,7 +2,7 @@ public without sharing class ProcessResumeController
 {
     // Max resume size accepted from the browser as base64 (Apex sync heap is 6 MB: base64 string + decoded blob must fit)
     private static final Integer MAX_FILE_BYTES = 2 * 1024 * 1024;
-    private static final Integer MAX_RESUME_TEXT = 131000; // Resume_Text__c Long Text Area limit is 131072
+    private static final Integer MAX_RESUME_TEXT = Candidate__c.Resume_Text__c.getDescribe().getLength();
 
     @AuraEnabled(cacheable=true)
     public static List<Technology__C> getTechnologyNames() 
@@ -49,7 +49,13 @@ public without sharing class ProcessResumeController
             mail.setOrgWideEmailAddressId([SELECT Id FROM OrgWideEmailAddress WHERE Address = 'rohan@techwize.com' LIMIT 1].Id);
             
             mail.setSubject('Next Step: Complete Your Screening Exam');
-            String examLink = 'https://orgfarm-77d2959080-dev-ed.develop.my.site.com/shortlistingexam';
+            Exam_Site_Config__c siteCfg = Exam_Site_Config__c.getOrgDefaults();
+            if (siteCfg == null || siteCfg.Is_Configured__c != true || String.isBlank(siteCfg.Final_Exam_URL__c))
+            {
+                throw new AuraHandledException('No exam site is configured. Please configure the Exam Site in HR360 Setup first.');
+            }
+            String separator = siteCfg.Final_Exam_URL__c.contains('?') ? '&' : '?';
+            String examLink = siteCfg.Final_Exam_URL__c + separator + 'email=' + EncodingUtil.urlEncode(canEmail, 'UTF-8');
             String htmlBody = ''
                 + '<html><body style="font-family:Arial, sans-serif; color:#333;">'
                 + '<p>Hello,</p>'
@@ -312,9 +318,32 @@ public without sharing class ProcessResumeController
         
         try
         {
-            Candidate__c candidate = [SELECT Id, Candidate_Email__c, Resume_File_Name__c, Resume_Text__c, Technology_Name__c, Job_Description__c, 
+            Candidate__c candidate = [SELECT Id, Candidate_Email__c, Resume_File_Name__c, Resume_Text__c, Technology_Name__c, Job_Description__c,
+                                      Test_Status__c, Exam_Start_Time__c,
                                       Job_Description__r.Technology__r.Name, Job_Description__r.Technology__r.Number_Of_Questions__c
                                       FROM Candidate__c WHERE Id = :candidateId LIMIT 1];
+
+            if (candidate.Test_Status__c != 'Not Started')
+            {
+                throw new AuraHandledException('Cannot regenerate questions because the exam has already been submitted or evaluated.');
+            }
+            if (candidate.Exam_Start_Time__c != null)
+            {
+                throw new AuraHandledException('Cannot regenerate questions because the candidate has already started the exam.');
+            }
+
+            List<Question_Answer__c> existingQuestions = [
+                SELECT Id, Is_Answered__c, Answer__c
+                FROM Question_Answer__c
+                WHERE Candidate__c = :candidateId
+            ];
+            for (Question_Answer__c qa : existingQuestions)
+            {
+                if (qa.Is_Answered__c == true || String.isNotBlank(qa.Answer__c))
+                {
+                    throw new AuraHandledException('Cannot regenerate questions because one or more questions have already been answered.');
+                }
+            }
             
             // Resume text is stored at upload time (extraction now happens in the browser)
             if (String.isBlank(candidate.Resume_Text__c))
@@ -335,7 +364,11 @@ public without sharing class ProcessResumeController
             // Format JD and generate new questions (callout BEFORE DML)
             String jobDescriptionText = formatJobDescription(jd);
             List<String> newQuestions = LLMQuestionService.generateQuestions(candidate.Resume_Text__c, numQuestions, jobDescriptionText);
-            
+
+            if (!existingQuestions.isEmpty())
+            {
+                delete existingQuestions;
+            }
             saveGeneratedQuestions(candidateId, newQuestions);
             
             responseMap.put('status', 'success');

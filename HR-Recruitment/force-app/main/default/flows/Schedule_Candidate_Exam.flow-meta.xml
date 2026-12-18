@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <actionCalls>
+        <name>Check_Site_Config</name>
+        <label>Check Site Config</label>
+        <locationX>182</locationX>
+        <locationY>134</locationY>
+        <actionName>CheckExamSiteConfigAction</actionName>
+        <actionType>apex</actionType>
+        <connector>
+            <targetReference>Is_Site_Configured</targetReference>
+        </connector>
+        <flowTransactionModel>Automatic</flowTransactionModel>
+        <nameSegment>CheckExamSiteConfigAction</nameSegment>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </actionCalls>
+    <actionCalls>
+        <name>Schedule_And_Send_Email</name>
+        <label>Schedule And Send Email</label>
+        <locationX>50</locationX>
+        <locationY>458</locationY>
+        <actionName>ScheduleCandidateExamAction</actionName>
+        <actionType>apex</actionType>
+        <connector>
+            <targetReference>Result_Screen</targetReference>
+        </connector>
+        <flowTransactionModel>Automatic</flowTransactionModel>
+        <inputParameters>
+            <name>candidateId</name>
+            <value>
+                <elementReference>recordId</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>scheduledDateTime</name>
+            <value>
+                <elementReference>Scheduled_Date_Time</elementReference>
+            </value>
+        </inputParameters>
+        <nameSegment>ScheduleCandidateExamAction</nameSegment>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </actionCalls>
+    <apiVersion>64.0</apiVersion>
+    <decisions>
+        <name>Is_Site_Configured</name>
+        <label>Is Site Configured?</label>
+        <locationX>182</locationX>
+        <locationY>242</locationY>
+        <defaultConnector>
+            <targetReference>Site_Not_Configured_Screen</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>Not Configured</defaultConnectorLabel>
+        <rules>
+            <name>Site_Configured</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>Check_Site_Config.isConfigured</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Schedule_Exam_Screen</targetReference>
+            </connector>
+            <label>Configured</label>
+        </rules>
+    </decisions>
+    <environments>Default</environments>
+    <interviewLabel>Schedule Candidate Exam {!$Flow.CurrentDateTime}</interviewLabel>
+    <label>Schedule Candidate Exam</label>
+    <processMetadataValues>
+        <name>BuilderType</name>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
+    </processMetadataValues>
+    <processType>Flow</processType>
+    <screens>
+        <name>Result_Screen</name>
+        <label>Schedule Exam Result</label>
+        <locationX>50</locationX>
+        <locationY>566</locationY>
+        <allowBack>false</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>false</allowPause>
+        <fields>
+            <name>Result_Message</name>
+            <fieldText>&lt;p&gt;&lt;strong&gt;{!Schedule_And_Send_Email.message}&lt;/strong&gt;&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;&lt;strong&gt;Link Valid Until:&lt;/strong&gt; {!Schedule_And_Send_Email.expiryTime}&lt;/p&gt;&lt;p&gt;&lt;strong&gt;Exam Link:&lt;/strong&gt; {!Schedule_And_Send_Email.examLink}&lt;/p&gt;</fieldText>
+            <fieldType>DisplayText</fieldType>
+        </fields>
+        <showFooter>true</showFooter>
+        <showHeader>true</showHeader>
+    </screens>
+    <screens>
+        <name>Schedule_Exam_Screen</name>
+        <label>Schedule Candidate Exam</label>
+        <locationX>50</locationX>
+        <locationY>350</locationY>
+        <allowBack>false</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>false</allowPause>
+        <connector>
+            <targetReference>Schedule_And_Send_Email</targetReference>
+        </connector>
+        <fields>
+            <name>Scheduled_Date_Time</name>
+            <dataType>DateTime</dataType>
+            <fieldText>Scheduled Exam Date &amp; Time</fieldText>
+            <fieldType>InputField</fieldType>
+            <helpText>&lt;p&gt;Select the date and time for the candidate&apos;s exam. The exam link will remain valid for the exam duration plus 1 hour from this time.&lt;/p&gt;</helpText>
+            <isRequired>true</isRequired>
+        </fields>
+        <nextOrFinishButtonLabel>Schedule &amp; Send Email</nextOrFinishButtonLabel>
+        <showFooter>true</showFooter>
+        <showHeader>true</showHeader>
+    </screens>
+    <screens>
+        <name>Site_Not_Configured_Screen</name>
+        <label>Exam Site Not Configured</label>
+        <locationX>314</locationX>
+        <locationY>350</locationY>
+        <allowBack>false</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>false</allowPause>
+        <fields>
+            <name>Site_Error_Message</name>
+            <fieldText>&lt;p&gt;&lt;span style="color: rgb(194, 57, 52); font-size: 14px;"&gt;&lt;strong&gt;Exam Site Not Configured&lt;/strong&gt;&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;{!Check_Site_Config.errorMessage}&lt;/p&gt;</fieldText>
+            <fieldType>DisplayText</fieldType>
+        </fields>
+        <showFooter>true</showFooter>
+        <showHeader>true</showHeader>
+    </screens>
+    <start>
+        <locationX>56</locationX>
+        <locationY>0</locationY>
+        <connector>
+            <targetReference>Check_Site_Config</targetReference>
+        </connector>
+    </start>
+    <status>Active</status>
+    <variables>
+        <name>recordId</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>true</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+</Flow>

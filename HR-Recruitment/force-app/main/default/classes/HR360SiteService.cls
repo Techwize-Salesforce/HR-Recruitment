@@ -55,10 +55,7 @@ public with sharing class HR360SiteService {
         try {
             for (SObject n : Database.query('SELECT Id, Name FROM Network WHERE Status = \'Live\' ORDER BY Name')) {
                 Id netId = (Id) n.get('Id');
-                SiteOption o = new SiteOption();
-                o.id = (String) netId;
-                o.name = (String) n.get('Name');
-                o.baseUrl = fromLoginUrl(System.Network.getLoginUrl(netId));
+                SiteOption o = buildExperienceSiteOption(netId, (String) n.get('Name'), System.Network.getLoginUrl(netId));
                 options.add(o);
                 byNetworkId.put(netId, o);
             }
@@ -71,6 +68,16 @@ public with sharing class HR360SiteService {
         return options;
     }
 
+    @TestVisible
+    private static SiteOption buildExperienceSiteOption(Id netId, String name, String loginUrl) {
+        SiteOption o = new SiteOption();
+        o.id = (String) netId;
+        o.name = name;
+        o.baseUrl = fromLoginUrl(loginUrl);
+        return o;
+    }
+
+    @TestVisible
     private static void populateExperienceDefaultPaths(Map<Id, SiteOption> byNetworkId) {
         Set<Id> networkIds = byNetworkId.keySet();
         try {
@@ -86,20 +93,22 @@ public with sharing class HR360SiteService {
                 if (linkSet == null) {
                     continue;
                 }
-                Id netId = (Id) linkSet.get('NetworkId');
-                String target = (String) item.get('Target');
-                SiteOption opt = byNetworkId.get(netId);
-                if (opt != null && String.isBlank(opt.defaultPath) && isValidPath(target)) {
-                    opt.defaultPath = target;
-                }
+                applyNavTarget(byNetworkId, (Id) linkSet.get('NetworkId'), (String) item.get('Target'));
             }
         } catch (QueryException e) {
             // NavigationMenuItem may not be accessible in all contexts.
         }
     }
 
+    @TestVisible
+    private static void applyNavTarget(Map<Id, SiteOption> byNetworkId, Id netId, String target) {
+        SiteOption opt = byNetworkId.get(netId);
+        if (opt != null && String.isBlank(opt.defaultPath) && isValidPath(target)) {
+            opt.defaultPath = target;
+        }
+    }
+
     private static List<SiteOption> getSalesforceSites() {
-        List<SiteOption> options = new List<SiteOption>();
         Map<Id, Site> sites = new Map<Id, Site>([
             SELECT Id, MasterLabel, UrlPathPrefix
             FROM Site
@@ -107,7 +116,7 @@ public with sharing class HR360SiteService {
             ORDER BY MasterLabel
         ]);
         if (sites.isEmpty()) {
-            return options;
+            return new List<SiteOption>();
         }
         Map<Id, String> domains = new Map<Id, String>();
         for (DomainSite ds : [SELECT SiteId, Domain.Domain FROM DomainSite WHERE SiteId IN :sites.keySet()]) {
@@ -121,8 +130,13 @@ public with sharing class HR360SiteService {
             LIMIT 1
         ];
         String defaultPath = pages.isEmpty() ? null : '/' + pages[0].Name;
+        return buildSalesforceSiteOptions(sites.values(), domains, defaultPath);
+    }
 
-        for (Site s : sites.values()) {
+    @TestVisible
+    private static List<SiteOption> buildSalesforceSiteOptions(List<Site> sites, Map<Id, String> domains, String defaultPath) {
+        List<SiteOption> options = new List<SiteOption>();
+        for (Site s : sites) {
             if (!domains.containsKey(s.Id)) {
                 continue;
             }
