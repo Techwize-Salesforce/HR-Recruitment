@@ -2,7 +2,7 @@ public without sharing class ProcessResumeController
 {
     // Max resume size accepted from the browser as base64 (Apex sync heap is 6 MB: base64 string + decoded blob must fit)
     private static final Integer MAX_FILE_BYTES = 2 * 1024 * 1024;
-    private static final Integer MAX_RESUME_TEXT = 131000; // Resume_Text__c Long Text Area limit is 131072
+    private static final Integer MAX_RESUME_TEXT = Candidate__c.Resume_Text__c.getDescribe().getLength();
 
     @AuraEnabled(cacheable=true)
     public static List<Technology__C> getTechnologyNames() 
@@ -17,47 +17,6 @@ public without sharing class ProcessResumeController
         List<Job_Description__c> jdList = [SELECT Id, Name, Technology__c FROM Job_Description__c];
         System.debug(':: jdList :: ' + jdList);
         return jdList;
-    }
-    
-    @AuraEnabled
-    public static string getVerificationCode(String email)
-    {
-        try 
-        {
-            List<Candidate__c> lstCandidate = [SELECT Verification_Code__c, Test_Status__c FROM Candidate__c WHERE Candidate_Email__c = :email];
-            
-            if (lstCandidate.isEmpty()) 
-            {
-                return 'No candidate found with this email. Please contact recruiter.';
-            }
-            Candidate__c candidate = lstCandidate[0];
-            if(candidate.Test_Status__c != 'Not Started') 
-            {
-                return 'You have already attempted this exam before.';
-            } 
-            else 
-            {
-                if(candidate != null) 
-                {
-                    if(candidate.Verification_Code__c != null) 
-                    {
-                        return candidate.Verification_Code__c;
-                    } 
-                    else 
-                    {
-                        return 'Verification code not exist, contact HR.';
-                    }
-                } 
-                else 
-                {
-                    return 'Please enter valid email address.';
-                }
-            }
-        } 
-        catch (Exception e) 
-        {
-            throw new AuraHandledException(e.getMessage());
-        }
     }
     
     public static String sendVerificationCode(String canEmail, String recEmail) 
@@ -90,7 +49,13 @@ public without sharing class ProcessResumeController
             mail.setOrgWideEmailAddressId([SELECT Id FROM OrgWideEmailAddress WHERE Address = 'rohan@techwize.com' LIMIT 1].Id);
             
             mail.setSubject('Next Step: Complete Your Screening Exam');
-            String examLink = 'https://orgfarm-77d2959080-dev-ed.develop.my.site.com/shortlistingexam';
+            Exam_Site_Config__c siteCfg = Exam_Site_Config__c.getOrgDefaults();
+            if (siteCfg == null || siteCfg.Is_Configured__c != true || String.isBlank(siteCfg.Final_Exam_URL__c))
+            {
+                throw new AuraHandledException('No exam site is configured. Please configure the Exam Site in HR360 Setup first.');
+            }
+            String separator = siteCfg.Final_Exam_URL__c.contains('?') ? '&' : '?';
+            String examLink = siteCfg.Final_Exam_URL__c + separator + 'email=' + EncodingUtil.urlEncode(canEmail, 'UTF-8');
             String htmlBody = ''
                 + '<html><body style="font-family:Arial, sans-serif; color:#333;">'
                 + '<p>Hello,</p>'
@@ -353,9 +318,32 @@ public without sharing class ProcessResumeController
         
         try
         {
-            Candidate__c candidate = [SELECT Id, Candidate_Email__c, Resume_File_Name__c, Resume_Text__c, Technology_Name__c, Job_Description__c, 
+            Candidate__c candidate = [SELECT Id, Candidate_Email__c, Resume_File_Name__c, Resume_Text__c, Technology_Name__c, Job_Description__c,
+                                      Test_Status__c, Exam_Start_Time__c,
                                       Job_Description__r.Technology__r.Name, Job_Description__r.Technology__r.Number_Of_Questions__c
                                       FROM Candidate__c WHERE Id = :candidateId LIMIT 1];
+
+            if (candidate.Test_Status__c != 'Not Started')
+            {
+                throw new AuraHandledException('Cannot regenerate questions because the exam has already been submitted or evaluated.');
+            }
+            if (candidate.Exam_Start_Time__c != null)
+            {
+                throw new AuraHandledException('Cannot regenerate questions because the candidate has already started the exam.');
+            }
+
+            List<Question_Answer__c> existingQuestions = [
+                SELECT Id, Is_Answered__c, Answer__c
+                FROM Question_Answer__c
+                WHERE Candidate__c = :candidateId
+            ];
+            for (Question_Answer__c qa : existingQuestions)
+            {
+                if (qa.Is_Answered__c == true || String.isNotBlank(qa.Answer__c))
+                {
+                    throw new AuraHandledException('Cannot regenerate questions because one or more questions have already been answered.');
+                }
+            }
             
             // Resume text is stored at upload time (extraction now happens in the browser)
             if (String.isBlank(candidate.Resume_Text__c))
@@ -376,7 +364,11 @@ public without sharing class ProcessResumeController
             // Format JD and generate new questions (callout BEFORE DML)
             String jobDescriptionText = formatJobDescription(jd);
             List<String> newQuestions = LLMQuestionService.generateQuestions(candidate.Resume_Text__c, numQuestions, jobDescriptionText);
-            
+
+            if (!existingQuestions.isEmpty())
+            {
+                delete existingQuestions;
+            }
             saveGeneratedQuestions(candidateId, newQuestions);
             
             responseMap.put('status', 'success');
@@ -394,166 +386,5 @@ public without sharing class ProcessResumeController
         }
         
         return responseMap;
-    }
-    
-    @AuraEnabled
-    public static void saveQnA(String candidateId, String technology, String answersList, String recruiterEmail) 
-    {
-        try {
-            List<QuestionsAnswerWrapper> responseWrapper = (List<QuestionsAnswerWrapper>) JSON.deserialize(answersList, List<QuestionsAnswerWrapper>.class);
-            if(responseWrapper.size() > 0) 
-            {
-                List<Question_Answer__c> qAnsToUpdate = new List<Question_Answer__c>();
-                for (QuestionsAnswerWrapper ele : responseWrapper) 
-                {
-                    Question_Answer__c qA = new Question_Answer__c(
-                        Id = ele.id,
-                        Question__c = ele.question,
-                        Answer__c = ele.answer,
-                        Is_Answered__c = (String.isNotBlank(ele.answer) ? true : false)
-                    );
-                    qAnsToUpdate.add(qA);
-                }
-                if(!qAnsToUpdate.isEmpty()) 
-                {
-                    update qAnsToUpdate;
-                }
-                
-                Candidate__c cand = new Candidate__c(Id = candidateId, Test_Status__c = 'Submitted');
-                update cand;
-                
-                Candidate__c candidate = [SELECT Id, Name, Candidate_Email__c FROM Candidate__c WHERE Id = :candidateId LIMIT 1];
-                sendEmailToRecruiter(candidate, technology, responseWrapper, recruiterEmail);
-            }
-        } 
-        catch (Exception e) 
-        {
-            throw new AuraHandledException(e.getMessage());
-        }
-    }
-    
-    private static void sendEmailToRecruiter(Candidate__c candidate, String technology, List<QuestionsAnswerWrapper> answers, String recruiterEmail) {
-        try {
-            Messaging.SingleEmailMessage mail = new Messaging.SingleEmailMessage();
-            mail.setToAddresses(new String[] { recruiterEmail });
-            mail.setSubject('Exam Submitted - ' + candidate.Name + ' (' + technology + ')');
-            
-            // Build email body
-            String emailBody = '<html><body style="font-family: Arial, sans-serif; color: #333;">';
-            emailBody += '<div style="max-width: 700px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">';
-            
-            // Header
-            emailBody += '<h2 style="color: #0070d2; border-bottom: 2px solid #0070d2; padding-bottom: 10px;">Exam Submission Notification</h2>';
-            
-            // Candidate Information
-            emailBody += '<div style="background-color: #f4f6f9; padding: 15px; border-radius: 5px; margin: 20px 0;">';
-            emailBody += '<h3 style="margin-top: 0; color: #0070d2;">Candidate Details</h3>';
-            emailBody += '<table style="width: 100%; border-collapse: collapse;">';
-            emailBody += '<tr><td style="padding: 8px 0; font-weight: bold; width: 150px;">Name:</td><td>' + candidate.Name + '</td></tr>';
-            emailBody += '<tr><td style="padding: 8px 0; font-weight: bold;">Email:</td><td>' + (String.isNotBlank(candidate.Candidate_Email__c) ? candidate.Candidate_Email__c : 'N/A') + '</td></tr>';
-            emailBody += '<tr><td style="padding: 8px 0; font-weight: bold;">Technology:</td><td>' + technology + '</td></tr>';
-            emailBody += '<tr><td style="padding: 8px 0; font-weight: bold;">Status:</td><td><span style="color: #2e844a; font-weight: bold;">Submitted</span></td></tr>';
-            emailBody += '<tr><td style="padding: 8px 0; font-weight: bold;">Total Questions:</td><td>' + answers.size() + '</td></tr>';
-            emailBody += '</table>';
-            emailBody += '</div>';
-            
-            // Footer
-            emailBody += '<div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #ddd; text-align: center; color: #666;">';
-            emailBody += '<p style="margin: 5px 0;">This is an automated notification from the Recruitment System.</p>';
-            emailBody += '</div>';
-            
-            emailBody += '</div></body></html>';
-            
-            mail.setHtmlBody(emailBody);
-            
-            // Send email
-            Messaging.sendEmail(new Messaging.SingleEmailMessage[] { mail });
-            
-        } 
-        catch (Exception e) 
-        {
-            System.debug('Error sending email: ' + e.getMessage());
-            // Don't throw exception to prevent blocking the main process
-        }
-    }
-    
-    @AuraEnabled(cacheable=true)
-    public static List<Technology__c> getExamDuration()
-    {
-        try 
-        {
-            return [SELECT Id, Name, Duration__c FROM Technology__c];
-        } 
-        catch (Exception e) 
-        {
-            throw new AuraHandledException(e.getMessage());
-        }
-    }
-    
-    @AuraEnabled
-    public static CandidateWrapper getCandidateDetails(String email)
-    {
-        try 
-        {
-            System.debug('Running as user: ' + UserInfo.getUserName() + ' | Id: ' + UserInfo.getUserId());
-            Candidate__c candidate = [SELECT Id, Candidate_Email__c, Job_Description__r.Exam_Duration_In_Minutes__c
-                                      , Job_Description__r.Technology__r.Name, Job_Description__r.Technology__r.Duration__c, Job_Description__r.Recruiter_Name__r.Email
-                                      FROM Candidate__c 
-                                      WHERE Candidate_Email__c =: email LIMIT 1];
-            
-            if(candidate != null) 
-            {
-                List<Question_Answer__c> qAns = [SELECT Id, Name, Question__c, Answer__c FROM Question_Answer__c WHERE Candidate__c =: candidate.Id ORDER BY Name];
-                
-                CandidateWrapper wrapper = new CandidateWrapper();
-                wrapper.candidateId = candidate.Id;
-                wrapper.candidateEmail = candidate.Candidate_Email__c;
-                wrapper.technologyName = candidate.Job_Description__r.Technology__r.Name;
-                wrapper.recruiterEmail = candidate.Job_Description__r.Recruiter_Name__r.Email;
-                
-                wrapper.examTiming = String.valueOf(candidate.Job_Description__r.Exam_Duration_In_Minutes__c);
-                if(string.isEmpty(wrapper.examTiming))
-                {
-                    wrapper.examTiming = String.valueOf(candidate.Job_Description__r.Technology__r.Duration__c);
-                }
-                
-                wrapper.qAnDetails = new List<QuestionsAnswerWrapper>();
-                
-                for (Question_Answer__c qa : qAns) 
-                {
-                    QuestionsAnswerWrapper qWrap = new QuestionsAnswerWrapper();
-                    qWrap.Id = qa.Id;
-                    qWrap.question = qa.Question__c;
-                    qWrap.answer = qa.Answer__c;
-                    wrapper.qAnDetails.add(qWrap);
-                }
-                return wrapper;
-            } 
-            else 
-            {
-                throw new AuraHandledException('No candidate found with this email. Please contact recruiter.');
-            }
-        } 
-        catch (Exception e) 
-        {
-            throw new AuraHandledException(e.getMessage());
-        }
-    }
-    
-    public class CandidateWrapper 
-    {
-        @AuraEnabled public Id candidateId { get; set; }
-        @AuraEnabled public String candidateEmail { get; set; }
-        @AuraEnabled public String technologyName { get; set; }
-        @AuraEnabled public String examTiming { get; set; }
-        @AuraEnabled public String recruiterEmail { get; set; }
-        @AuraEnabled public List<QuestionsAnswerWrapper> qAnDetails { get;set; }
-    }
-    
-    public class QuestionsAnswerWrapper 
-    {
-        @AuraEnabled public string id { get;set; }
-        @AuraEnabled public string question { get;set; }
-        @AuraEnabled public string answer { get;set; }
     }
 }

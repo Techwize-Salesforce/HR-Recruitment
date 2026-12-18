@@ -183,21 +183,21 @@ private class HR360SetupControllerTest {
         System.assertEquals('openai', openai.Provider__c);
         System.assertEquals('gpt-6-astra', openai.Model__c);
 
-        // Existing row with blank Provider__c still gets Provider__c set on update without touching Model__c
+        // Existing row with blank Provider__c and Model__c gets both populated on update
         openai.Provider__c = null;
         openai.Model__c = null;
         update openai;
         HR360SetupController.saveAiConfig('openai', null);
         AI_Config__c reloaded = AI_Config__c.getInstance('openai');
         System.assertEquals('openai', reloaded.Provider__c);
-        System.assertEquals(null, reloaded.Model__c);
+        System.assertEquals('gpt-6-astra', reloaded.Model__c);
 
+        // Deleted row is recreated with default model when saved again
         delete reloaded;
-        try {
-            HR360SetupController.saveAiConfig('openai', 'sk-proj-1234567890');
-            System.assert(false, 'Expected missing record error');
-        } catch (AuraHandledException e) {
-            System.assertNotEquals(null, e.getMessage());
-        }
+        HR360SetupController.saveAiConfig('openai', 'sk-proj-1234567890');
+        AI_Config__c recreated = AI_Config__c.getInstance('openai');
+        System.assertNotEquals(null, recreated);
+        System.assertEquals(true, recreated.Is_Configured__c);
+        System.assertEquals('gpt-6-astra', recreated.Model__c);
     }
 }
