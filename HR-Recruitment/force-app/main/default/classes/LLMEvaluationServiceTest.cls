@@ -122,17 +122,19 @@ private class LLMEvaluationServiceTest {
         setupAiConfig('gemini');
         Id candId = createCandidateWithQuestions('Submitted');
 
-        Test.setMock(HttpCalloutMock.class, new MockEvaluationHttp('gemini', 200));
-        Test.startTest();
-        LLMEvaluationService.evaluateCandidateAsync(candId);
-        Test.stopTest();
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Test.setMock(HttpCalloutMock.class, new MockEvaluationHttp('gemini', 200));
+            Test.startTest();
+            LLMEvaluationService.evaluateCandidateAsync(candId);
+            Test.stopTest();
 
-        Candidate__c updatedCand = [SELECT Test_Status__c, Overall_Score__c FROM Candidate__c WHERE Id = :candId];
-        System.assertEquals('Evaluated', updatedCand.Test_Status__c);
-        System.assertEquals(4.00, updatedCand.Overall_Score__c);
+            Candidate__c updatedCand = [SELECT Test_Status__c, Overall_Score__c FROM Candidate__c WHERE Id = :candId];
+            System.assertEquals('Evaluated', updatedCand.Test_Status__c);
+            System.assertEquals(4.00, updatedCand.Overall_Score__c);
 
-        for (Question_Answer__c qa : [SELECT Score__c FROM Question_Answer__c WHERE Candidate__c = :candId]) {
-            System.assertEquals(4.0, qa.Score__c);
+            for (Question_Answer__c qa : [SELECT Score__c FROM Question_Answer__c WHERE Candidate__c = :candId]) {
+                System.assertEquals(4.0, qa.Score__c);
+            }
         }
     }
 
@@ -141,14 +143,16 @@ private class LLMEvaluationServiceTest {
         setupAiConfig('openai');
         Id candId = createCandidateWithQuestions('Submitted');
 
-        Test.setMock(HttpCalloutMock.class, new MockEvaluationHttp('openai', 200));
-        Test.startTest();
-        System.enqueueJob(new CandidateEvaluationQueueable(candId));
-        Test.stopTest();
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Test.setMock(HttpCalloutMock.class, new MockEvaluationHttp('openai', 200));
+            Test.startTest();
+            System.enqueueJob(new CandidateEvaluationQueueable(candId));
+            Test.stopTest();
 
-        Candidate__c updatedCand = [SELECT Test_Status__c, Overall_Score__c FROM Candidate__c WHERE Id = :candId];
-        System.assertEquals('Evaluated', updatedCand.Test_Status__c);
-        System.assertEquals(4.00, updatedCand.Overall_Score__c);
+            Candidate__c updatedCand = [SELECT Test_Status__c, Overall_Score__c FROM Candidate__c WHERE Id = :candId];
+            System.assertEquals('Evaluated', updatedCand.Test_Status__c);
+            System.assertEquals(4.00, updatedCand.Overall_Score__c);
+        }
     }
 
     @IsTest
@@ -156,14 +160,16 @@ private class LLMEvaluationServiceTest {
         setupAiConfig('claude');
         Id candId = createCandidateWithQuestions('Submitted');
 
-        Test.setMock(HttpCalloutMock.class, new MockEvaluationHttp('claude', 200));
-        Test.startTest();
-        System.enqueueJob(new CandidateEvaluationQueueable(candId));
-        Test.stopTest();
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Test.setMock(HttpCalloutMock.class, new MockEvaluationHttp('claude', 200));
+            Test.startTest();
+            System.enqueueJob(new CandidateEvaluationQueueable(candId));
+            Test.stopTest();
 
-        Candidate__c updatedCand = [SELECT Test_Status__c, Overall_Score__c FROM Candidate__c WHERE Id = :candId];
-        System.assertEquals('Evaluated', updatedCand.Test_Status__c);
-        System.assertEquals(4.00, updatedCand.Overall_Score__c);
+            Candidate__c updatedCand = [SELECT Test_Status__c, Overall_Score__c FROM Candidate__c WHERE Id = :candId];
+            System.assertEquals('Evaluated', updatedCand.Test_Status__c);
+            System.assertEquals(4.00, updatedCand.Overall_Score__c);
+        }
     }
 
     @IsTest

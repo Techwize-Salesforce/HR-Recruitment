@@ -120,6 +120,14 @@ private class ExamPlatformControllerTest {
             new Map<String, String>{ 'id' => qOther.Id, 'answer' => 'IDOR attempt' }
         });
 
+        HRTestDataFactory.createAiConfig('gemini', 'gemini-test', 'test-gemini-key', '');
+        String evalPayload = JSON.serialize(new Map<String, Object>{
+            'evaluations' => new List<Object>{
+                new Map<String, Object>{ 'questionId' => q1.Id, 'score' => 4 }
+            }
+        });
+        HRTestDataFactory.setMock(200, HRTestDataFactory.geminiBody(evalPayload));
+
         Test.startTest();
         ExamPlatformController.submitExamAnswers('c1@example.com', '111222', payload);
         Test.stopTest();
