@@ -45,8 +45,12 @@ public without sharing class ProcessResumeController
             mail.setToAddresses(new String[] { canEmail });
             mail.setCCAddresses(new String[] { recEmail });
             
-            // Set a static from address (OWEA)
-            mail.setOrgWideEmailAddressId([SELECT Id FROM OrgWideEmailAddress WHERE Address = 'rohan@techwize.com' LIMIT 1].Id);
+            // Set a static from address (OWEA) if configured in org
+            List<OrgWideEmailAddress> oweas = [SELECT Id FROM OrgWideEmailAddress WHERE Address = 'rohan@techwize.com' LIMIT 1];
+            if (!oweas.isEmpty())
+            {
+                mail.setOrgWideEmailAddressId(oweas[0].Id);
+            }
             
             mail.setSubject('Next Step: Complete Your Screening Exam');
             Exam_Site_Config__c siteCfg = Exam_Site_Config__c.getOrgDefaults();
