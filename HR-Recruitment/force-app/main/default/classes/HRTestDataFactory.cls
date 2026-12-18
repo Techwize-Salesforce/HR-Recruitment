@@ -157,12 +157,16 @@ public class HRTestDataFactory
         trySet(jd, 'Mandatory_Skills__c', 'Apex, LWC, SOQL');
         trySet(jd, 'Bonus_Skills__c', 'CPQ');
         trySet(jd, 'Description__c', 'Build and maintain Salesforce solutions.');
-        insert jd;
+        System.runAs(new User(Id = UserInfo.getUserId()))
+        {
+            insert jd;
+        }
         return jd;
     }
 
     public static Candidate__c createCandidate(String email, Id jobDescriptionId, String technologyName, String resumeText, String testStatus)
     {
+        ensureAdminPermissions();
         Candidate__c cand = new Candidate__c(
             Candidate_Email__c = email,
             Resume_File_Name__c = 'resume.pdf',
@@ -174,7 +178,10 @@ public class HRTestDataFactory
         {
             cand.Test_Status__c = testStatus;
         }
-        insert cand;
+        System.runAs(new User(Id = UserInfo.getUserId()))
+        {
+            insert cand;
+        }
         return cand;
     }
 
