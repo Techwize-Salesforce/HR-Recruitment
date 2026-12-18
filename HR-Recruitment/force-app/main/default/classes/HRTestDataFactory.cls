@@ -87,8 +87,46 @@ public class HRTestDataFactory
         }
     }
 
+    private static Boolean adminPermAssigned = false;
+
+    public static void ensureAdminPermissions()
+    {
+        if (adminPermAssigned)
+        {
+            return;
+        }
+        adminPermAssigned = true;
+
+        List<PermissionSet> psList = [
+            SELECT Id
+            FROM PermissionSet
+            WHERE Name = 'HR360_Admin_Access'
+            LIMIT 1
+        ];
+        if (psList.isEmpty())
+        {
+            return;
+        }
+        Id psId = psList[0].Id;
+        Id uid = UserInfo.getUserId();
+        List<PermissionSetAssignment> existing = [
+            SELECT Id
+            FROM PermissionSetAssignment
+            WHERE AssigneeId = :uid AND PermissionSetId = :psId
+            LIMIT 1
+        ];
+        if (existing.isEmpty())
+        {
+            System.runAs(new User(Id = uid))
+            {
+                insert new PermissionSetAssignment(AssigneeId = uid, PermissionSetId = psId);
+            }
+        }
+    }
+
     public static AI_Config__c createAiConfig(String provider, String model, String apiKey, String apiVersion)
     {
+        ensureAdminPermissions();
         AI_Config__c cfg = new AI_Config__c(Name = provider, Provider__c = provider, Model__c = model, API_Key__c = apiKey, API_Version__c = apiVersion);
         trySet(cfg, 'Is_Configured__c', true);
         insert cfg;
@@ -97,6 +135,7 @@ public class HRTestDataFactory
 
     public static Technology__c createTechnology(String name, Integer numberOfQuestions, Integer duration)
     {
+        ensureAdminPermissions();
         Technology__c tech = new Technology__c(Name = name, Number_Of_Questions__c = numberOfQuestions, Duration__c = duration);
         insert tech;
         return tech;
@@ -111,6 +150,7 @@ public class HRTestDataFactory
 
     public static Job_Description__c createJobDescription(Id technologyId, Id recruiterId)
     {
+        ensureAdminPermissions();
         Job_Description__c jd = new Job_Description__c(Name = 'Senior Salesforce Developer', Technology__c = technologyId, Recruiter_Name__c = recruiterId);
         trySet(jd, 'Min_Experience__c', 2);
         trySet(jd, 'Max_Experience__c', 8);
