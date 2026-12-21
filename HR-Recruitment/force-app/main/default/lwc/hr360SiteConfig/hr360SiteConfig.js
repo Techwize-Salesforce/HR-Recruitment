@@ -6,22 +6,23 @@ const TYPES = {
     exp: {
         id: 'exp', name: 'Experience Cloud site', lower: 'Experience Cloud', iconFile: 'experiencecloud.svg',
         steps: [
-            ['Create or pick a site', 'In Digital Experiences, open All Sites and choose the site for candidates.'],
-            ['Add the HR360 exam component to a page', 'Use Experience Builder and drag the exam component onto a new page.'],
-            ['Add the page to site navigation', 'Include the exam page in the site navigation menu so it is auto-detected here.'],
-            ['Publish the site', 'Changes are not visible to candidates until you publish.'],
-            ['Grant guest user access', 'Give the guest profile access to the HR360 Apex classes and objects.'],
-            ['Activate the site', 'Confirm the site status is Active.']
+            ['Create or open an Experience Cloud (LWR) site', 'Go to Setup \u2192 Digital Experiences \u2192 All Sites and open Builder for the site hosting your exam.'],
+            ['Enable public guest access', 'In Builder \u2192 Settings \u2192 General, check \u201cGuest users can see and interact with the site without logging in.\u201d'],
+            ['Add the examPlatform component to a public page', 'Create or open a page, set Page Access to Public, and drag the examPlatform component onto the page.'],
+            ['Add the page to navigation (or note its path)', 'Add the page to the navigation menu so the path (for example /exam) is auto-detected, or enter it below.'],
+            ['Publish and activate the site', 'Click Publish in Builder, then set the site Status to Active in Administration \u2192 Settings.'],
+            ['Assign the Exam Platform Guest Access permission set', 'Open Settings \u2192 General \u2192 Guest User Profile \u2192 Assigned Users \u2192 Site Guest User \u2192 Permission Set Assignments and assign \u201cExam Platform Guest Access\u201d. Do not assign HR360 Admin Access to the guest user.'],
+            ['Select the site, verify the link, and save', 'Refresh the list above, select the site, confirm the Exam page path and preview URL open in an incognito window without login, then click Save configuration.']
         ]
     },
     sf: {
         id: 'sf', name: 'Salesforce Site', lower: 'Salesforce', iconFile: 'salesforce.svg',
         steps: [
-            ['Open Setup \u2192 Sites', 'Register a domain if your org has not done so yet.'],
-            ['Create the site', 'Pick a name and set the active site home page.'],
-            ['Assign the exam page', 'Enable the HR360 exam Visualforce page on the site so it is auto-detected here.'],
-            ['Grant guest user access', 'Give the guest profile access to the HR360 Apex classes and objects.'],
-            ['Activate the site', 'Confirm the site status is Active.']
+            ['Open Setup \u2192 Sites', 'Register a Salesforce Sites domain if your org has not done so yet, then create or open a site.'],
+            ['Enable the ExamPlatform Visualforce page', 'In Site Visualforce Pages, click Edit and add ExamPlatform (optionally set it as Active Site Home Page). The path is /ExamPlatform.'],
+            ['Assign the Exam Platform Guest Access permission set', 'Click Public Access Settings \u2192 Assigned Users \u2192 Site Guest User \u2192 Permission Set Assignments and assign \u201cExam Platform Guest Access\u201d. Do not assign HR360 Admin Access to the guest user.'],
+            ['Activate the site', 'Confirm the site Status is Active (inactive sites do not appear in the list above).'],
+            ['Select the site, verify the link, and save', 'Refresh the list above, select the site, confirm the Final exam URL opens in an incognito window without login, then click Save configuration.']
         ]
     }
 };

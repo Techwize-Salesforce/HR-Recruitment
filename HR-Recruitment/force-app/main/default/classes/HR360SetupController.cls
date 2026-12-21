@@ -48,7 +48,8 @@ public with sharing class HR360SetupController {
         AI_Config__c ai = getConfiguredAi();
         Datetime latest = null;
         if (ai != null) {
-            state.provider = String.isNotBlank(ai.Provider__c) ? ai.Provider__c : ai.Name;
+            String rawProvider = String.isNotBlank(ai.Provider__c) ? ai.Provider__c : ai.Name;
+            state.provider = String.isNotBlank(rawProvider) ? rawProvider.trim().toLowerCase() : null;
             state.keySaved = String.isNotBlank(ai.API_Key__c);
             state.aiConfigured = true;
             latest = ai.Last_Saved_On__c;
@@ -105,6 +106,7 @@ public with sharing class HR360SetupController {
         try {
             req = (SaveRequest) JSON.deserialize(requestJson, SaveRequest.class);
         } catch (JSONException e) {
+            ErrorLogService.log('HR360SetupController', 'saveConfig', e);
             fail('Invalid configuration request.');
         }
         if (req == null) {
@@ -165,6 +167,7 @@ public with sharing class HR360SetupController {
         if (isNew) { insert ai; } else { update ai; }
         if (!others.isEmpty()) { update others; }
     } catch (DmlException e) {
+        ErrorLogService.log('HR360SetupController', 'saveAi', e);
         if (isNew && e.getDmlType(0) == StatusCode.DUPLICATE_VALUE) {
             fail('This provider was just configured by someone else. Please reload and try again.');
         }

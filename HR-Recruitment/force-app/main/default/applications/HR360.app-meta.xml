@@ -14,7 +14,6 @@
     <label>HR360</label>
     <navType>Standard</navType>
     <tabs>HR360_Setup</tabs>
-    <tabs>Upload_Resume</tabs>
     <tabs>Candidate__c</tabs>
     <tabs>Technology__c</tabs>
     <tabs>Job_Description__c</tabs>

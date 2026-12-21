@@ -72,6 +72,7 @@ public without sharing class OpenAIQuestionService
         }
         catch (Exception e)
         {
+            ErrorLogService.log('OpenAIQuestionService', 'generateJson', e);
             throw new AuraHandledException('Could not reach OpenAI: ' + e.getMessage());
         }
 

@@ -42,8 +42,12 @@ export default class Hr360Setup extends LightningElement {
         }
     }
 
+    normalizeProvider(value) {
+        return (value || '').trim().toLowerCase();
+    }
+
     resetAiFromServer(state) {
-        this.ai = { provider: state.provider || 'claude', apiKey: '' };
+        this.ai = { provider: this.normalizeProvider(state.provider) || 'claude', apiKey: '' };
         this.replacingKey = false;
         this.aiDirty = false;
     }
@@ -60,9 +64,13 @@ export default class Hr360Setup extends LightningElement {
     }
 
     applyServer(state) {
-        this.server = state;
-        this.resetAiFromServer(state);
-        this.resetSiteFromServer(state);
+        const normalized = {
+            ...state,
+            provider: this.normalizeProvider(state.provider) || null
+        };
+        this.server = normalized;
+        this.resetAiFromServer(normalized);
+        this.resetSiteFromServer(normalized);
         this.view = 'main';
     }
 
@@ -93,11 +101,8 @@ export default class Hr360Setup extends LightningElement {
         if (this.saving) return true;
         return this.isAiTab ? (!this.aiDone || !this.aiDirty) : (!this.siteDone || !this.siteDirty);
     }
-    get cancelDisabled() {
-        if (this.saving) return true;
-        return this.isAiTab ? !this.aiDirty : !this.siteDirty;
-    }
     get ready() { return this.aiDone && this.siteDone && !!this.server.isConfigured && !this.dirty; }
+    get showSiteChangeWarning() { return this.isSiteTab && !!this.server.siteConfigured && this.siteDirty; }
 
     get overallLabel() { return this.ready ? 'Ready' : 'Setup incomplete'; }
     get overallBadgeClass() { return this.ready ? 'slds-theme_success' : 'slds-theme_warning'; }
@@ -164,10 +169,22 @@ export default class Hr360Setup extends LightningElement {
     }
 
     // ---------- child events ----------
-    markDirty(kind) {
+    recomputeDirty(kind) {
         this.saveError = '';
-        if (kind === 'ai') this.aiDirty = true;
-        else this.siteDirty = true;
+        if (kind === 'ai') {
+            const savedProvider = this.server.provider || 'claude';
+            const providerChanged = this.ai.provider !== savedProvider;
+            const keyChanged = (this.ai.apiKey || '').trim().length > 0;
+            this.aiDirty = providerChanged || keyChanged;
+        } else {
+            const savedType = this.server.siteType || 'exp';
+            const savedSiteId = this.server.siteId || '';
+            const savedPath = (this.server.path || '').trim();
+            this.siteDirty =
+                this.site.siteType !== savedType ||
+                (this.site.siteId || '') !== savedSiteId ||
+                this.trimmedPath !== savedPath;
+        }
     }
 
     handleAiChange(event) {
@@ -181,17 +198,28 @@ export default class Hr360Setup extends LightningElement {
             this.ai = next;
             if ('replacingKey' in d) this.replacingKey = d.replacingKey;
         }
-        this.markDirty('ai');
+        this.recomputeDirty('ai');
     }
 
     handleSiteChange(event) {
         const d = event.detail;
         if (d.siteType && d.siteType !== this.site.siteType) {
-            this.site = { siteType: d.siteType, siteId: '', siteName: '', baseUrl: '', path: '' };
+            const savedType = this.server.siteType || 'exp';
+            if (this.server.siteConfigured && d.siteType === savedType) {
+                this.site = {
+                    siteType: savedType,
+                    siteId: this.server.siteId || '',
+                    siteName: this.server.siteName || '',
+                    baseUrl: this.server.baseUrl || '',
+                    path: this.server.path || ''
+                };
+            } else {
+                this.site = { siteType: d.siteType, siteId: '', siteName: '', baseUrl: '', path: '' };
+            }
         } else {
             this.site = { ...this.site, ...d };
         }
-        this.markDirty('site');
+        this.recomputeDirty('site');
     }
 
     // ---------- actions ----------
@@ -222,15 +250,6 @@ export default class Hr360Setup extends LightningElement {
             this.saveError = reduceError(e);
         } finally {
             this.saving = false;
-        }
-    }
-
-    handleCancel() {
-        this.saveError = '';
-        if (this.isAiTab) {
-            this.resetAiFromServer(this.server);
-        } else {
-            this.resetSiteFromServer(this.server);
         }
     }
 

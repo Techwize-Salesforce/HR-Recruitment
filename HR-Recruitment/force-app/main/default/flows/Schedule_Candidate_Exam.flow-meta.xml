@@ -10,9 +10,23 @@
         <connector>
             <targetReference>Is_Site_Configured</targetReference>
         </connector>
+        <faultConnector>
+            <targetReference>Log_Flow_Error</targetReference>
+        </faultConnector>
         <flowTransactionModel>Automatic</flowTransactionModel>
         <nameSegment>CheckExamSiteConfigAction</nameSegment>
-        <storeOutputAutomatically>true</storeOutputAutomatically>
+        <outputParameters>
+            <assignToReference>varErrorMessage</assignToReference>
+            <name>errorMessage</name>
+        </outputParameters>
+        <outputParameters>
+            <assignToReference>varFinalExamUrl</assignToReference>
+            <name>finalExamUrl</name>
+        </outputParameters>
+        <outputParameters>
+            <assignToReference>varIsConfigured</assignToReference>
+            <name>isConfigured</name>
+        </outputParameters>
     </actionCalls>
     <actionCalls>
         <name>Schedule_And_Send_Email</name>
@@ -24,6 +38,9 @@
         <connector>
             <targetReference>Result_Screen</targetReference>
         </connector>
+        <faultConnector>
+            <targetReference>Log_Flow_Error</targetReference>
+        </faultConnector>
         <flowTransactionModel>Automatic</flowTransactionModel>
         <inputParameters>
             <name>candidateId</name>
@@ -38,7 +55,18 @@
             </value>
         </inputParameters>
         <nameSegment>ScheduleCandidateExamAction</nameSegment>
-        <storeOutputAutomatically>true</storeOutputAutomatically>
+        <outputParameters>
+            <assignToReference>varExamLink</assignToReference>
+            <name>examLink</name>
+        </outputParameters>
+        <outputParameters>
+            <assignToReference>varExpiryTime</assignToReference>
+            <name>expiryTime</name>
+        </outputParameters>
+        <outputParameters>
+            <assignToReference>varResultMessage</assignToReference>
+            <name>message</name>
+        </outputParameters>
     </actionCalls>
     <apiVersion>64.0</apiVersion>
     <decisions>
@@ -54,7 +82,7 @@
             <name>Site_Configured</name>
             <conditionLogic>and</conditionLogic>
             <conditions>
-                <leftValueReference>Check_Site_Config.isConfigured</leftValueReference>
+                <leftValueReference>varIsConfigured</leftValueReference>
                 <operator>EqualTo</operator>
                 <rightValue>
                     <booleanValue>true</booleanValue>
@@ -76,6 +104,63 @@
         </value>
     </processMetadataValues>
     <processType>Flow</processType>
+    <recordCreates>
+        <name>Log_Flow_Error</name>
+        <label>Log Flow Error</label>
+        <locationX>578</locationX>
+        <locationY>242</locationY>
+        <connector>
+            <targetReference>Flow_Error_Screen</targetReference>
+        </connector>
+        <inputAssignments>
+            <field>Class_or_Flow_Name__c</field>
+            <value>
+                <stringValue>Schedule_Candidate_Exam</stringValue>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Error_Message__c</field>
+            <value>
+                <elementReference>$Flow.FaultMessage</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Error_Type__c</field>
+            <value>
+                <stringValue>FlowFault</stringValue>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Record_Id__c</field>
+            <value>
+                <elementReference>recordId</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Source__c</field>
+            <value>
+                <stringValue>Flow</stringValue>
+            </value>
+        </inputAssignments>
+        <object>Error_Log__c</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordCreates>
+    <screens>
+        <name>Flow_Error_Screen</name>
+        <label>Unexpected Error</label>
+        <locationX>578</locationX>
+        <locationY>350</locationY>
+        <allowBack>false</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>false</allowPause>
+        <fields>
+            <name>Flow_Error_Text</name>
+            <fieldText>&lt;p&gt;&lt;span style="color: rgb(194, 57, 52); font-size: 14px;"&gt;&lt;strong&gt;An unexpected error occurred&lt;/strong&gt;&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;The error has been logged for review. Details: {!$Flow.FaultMessage}&lt;/p&gt;</fieldText>
+            <fieldType>DisplayText</fieldType>
+        </fields>
+        <showFooter>true</showFooter>
+        <showHeader>true</showHeader>
+    </screens>
     <screens>
         <name>Result_Screen</name>
         <label>Schedule Exam Result</label>
@@ -86,7 +171,7 @@
         <allowPause>false</allowPause>
         <fields>
             <name>Result_Message</name>
-            <fieldText>&lt;p&gt;&lt;strong&gt;{!Schedule_And_Send_Email.message}&lt;/strong&gt;&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;&lt;strong&gt;Link Valid Until:&lt;/strong&gt; {!Schedule_And_Send_Email.expiryTime}&lt;/p&gt;&lt;p&gt;&lt;strong&gt;Exam Link:&lt;/strong&gt; {!Schedule_And_Send_Email.examLink}&lt;/p&gt;</fieldText>
+            <fieldText>&lt;p&gt;&lt;strong&gt;{!varResultMessage}&lt;/strong&gt;&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;&lt;strong&gt;Link Valid Until:&lt;/strong&gt; {!varExpiryTime}&lt;/p&gt;&lt;p&gt;&lt;strong&gt;Exam Link:&lt;/strong&gt; {!varExamLink}&lt;/p&gt;</fieldText>
             <fieldType>DisplayText</fieldType>
         </fields>
         <showFooter>true</showFooter>
@@ -125,7 +210,7 @@
         <allowPause>false</allowPause>
         <fields>
             <name>Site_Error_Message</name>
-            <fieldText>&lt;p&gt;&lt;span style="color: rgb(194, 57, 52); font-size: 14px;"&gt;&lt;strong&gt;Exam Site Not Configured&lt;/strong&gt;&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;{!Check_Site_Config.errorMessage}&lt;/p&gt;</fieldText>
+            <fieldText>&lt;p&gt;&lt;span style="color: rgb(194, 57, 52); font-size: 14px;"&gt;&lt;strong&gt;Exam Site Not Configured&lt;/strong&gt;&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;{!varErrorMessage}&lt;/p&gt;</fieldText>
             <fieldType>DisplayText</fieldType>
         </fields>
         <showFooter>true</showFooter>
@@ -144,6 +229,48 @@
         <dataType>String</dataType>
         <isCollection>false</isCollection>
         <isInput>true</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>varErrorMessage</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>varExamLink</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>varExpiryTime</name>
+        <dataType>DateTime</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>varFinalExamUrl</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>varIsConfigured</name>
+        <dataType>Boolean</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>varResultMessage</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
         <isOutput>false</isOutput>
     </variables>
 </Flow>

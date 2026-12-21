@@ -72,6 +72,7 @@ public without sharing class ClaudeQuestionService
         }
         catch (Exception e)
         {
+            ErrorLogService.log('ClaudeQuestionService', 'generateJson', e);
             throw new AuraHandledException('Could not reach Claude: ' + e.getMessage());
         }
 
