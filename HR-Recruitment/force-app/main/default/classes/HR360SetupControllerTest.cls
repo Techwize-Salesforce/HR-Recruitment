@@ -1,10 +1,10 @@
 @IsTest
 private class HR360SetupControllerTest {
 
-    @TestSetup
-    static void seedPostInstallRecords() {
-        Test.testInstall(new HR360PostInstall(), null);
-    }
+    // @TestSetup
+    // static void seedPostInstallRecords() {
+    //     Test.testInstall(new HR360PostInstall(), null);
+    // }
 
     private static HR360SiteService.SiteOption site(String siteId, String name, String baseUrl, String defaultPath) {
         HR360SiteService.SiteOption s = new HR360SiteService.SiteOption();

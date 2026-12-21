@@ -1,4 +1,4 @@
-public without sharing class ProcessResumeController 
+public with sharing class ProcessResumeController 
 {
     // Max resume size accepted from the browser as base64 (Apex sync heap is 6 MB: base64 string + decoded blob must fit)
     private static final Integer MAX_FILE_BYTES = 2 * 1024 * 1024;
