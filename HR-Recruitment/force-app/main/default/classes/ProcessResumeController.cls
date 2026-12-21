@@ -86,6 +86,7 @@ public without sharing class ProcessResumeController
         } 
         catch (Exception e) 
         {
+            ErrorLogService.log('ProcessResumeController', 'sendVerificationCode', e);
             System.debug('Error sending verification: ' + e.getMessage());
             throw new AuraHandledException('Failed to send verification code: ' + e.getMessage());
         }
@@ -380,6 +381,7 @@ public without sharing class ProcessResumeController
         }
         catch (Exception e)
         {
+            ErrorLogService.log('ProcessResumeController', 'reGenerateQuestions', e, candidateId);
             System.debug('reGenerateQuestions Error: ' + e.getMessage());
             if (e instanceof AuraHandledException) 
             {

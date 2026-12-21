@@ -10,6 +10,9 @@
         <connector>
             <targetReference>Result_Screen</targetReference>
         </connector>
+        <faultConnector>
+            <targetReference>Log_Flow_Error</targetReference>
+        </faultConnector>
         <flowTransactionModel>Automatic</flowTransactionModel>
         <inputParameters>
             <name>candidateId</name>
@@ -31,6 +34,63 @@
         </value>
     </processMetadataValues>
     <processType>Flow</processType>
+    <recordCreates>
+        <name>Log_Flow_Error</name>
+        <label>Log Flow Error</label>
+        <locationX>440</locationX>
+        <locationY>350</locationY>
+        <connector>
+            <targetReference>Flow_Error_Screen</targetReference>
+        </connector>
+        <inputAssignments>
+            <field>Class_or_Flow_Name__c</field>
+            <value>
+                <stringValue>Regenerate_Candidate_Questions</stringValue>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Error_Message__c</field>
+            <value>
+                <elementReference>$Flow.FaultMessage</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Error_Type__c</field>
+            <value>
+                <stringValue>FlowFault</stringValue>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Record_Id__c</field>
+            <value>
+                <elementReference>recordId</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Source__c</field>
+            <value>
+                <stringValue>Flow</stringValue>
+            </value>
+        </inputAssignments>
+        <object>Error_Log__c</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordCreates>
+    <screens>
+        <name>Flow_Error_Screen</name>
+        <label>Unexpected Error</label>
+        <locationX>440</locationX>
+        <locationY>458</locationY>
+        <allowBack>false</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>false</allowPause>
+        <fields>
+            <name>Flow_Error_Text</name>
+            <fieldText>&lt;p&gt;&lt;span style="color: rgb(194, 57, 52); font-size: 14px;"&gt;&lt;strong&gt;An unexpected error occurred&lt;/strong&gt;&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;The error has been logged for review. Details: {!$Flow.FaultMessage}&lt;/p&gt;</fieldText>
+            <fieldType>DisplayText</fieldType>
+        </fields>
+        <showFooter>true</showFooter>
+        <showHeader>true</showHeader>
+    </screens>
     <screens>
         <name>Confirm_Regenerate_Screen</name>
         <label>Regenerate Questions</label>

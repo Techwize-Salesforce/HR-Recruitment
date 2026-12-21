@@ -162,6 +162,7 @@ public without sharing class ExamPlatformController {
         try {
             submittedAnswers = (List<AnswerInput>) JSON.deserialize(answersJson, List<AnswerInput>.class);
         } catch (JSONException e) {
+            ErrorLogService.log('ExamPlatformController', 'submitExamAnswers', e, candidate.Id);
             throw buildAuraException('Invalid answer payload.');
         }
 
@@ -291,6 +292,7 @@ public without sharing class ExamPlatformController {
             mail.setHtmlBody(emailBody);
             Messaging.sendEmail(new Messaging.SingleEmailMessage[] { mail });
         } catch (Exception e) {
+            ErrorLogService.log('ExamPlatformController', 'sendEmailToRecruiter', e, candidate != null ? candidate.Id : null);
             System.debug('Error sending email: ' + e.getMessage());
         }
     }

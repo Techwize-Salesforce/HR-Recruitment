@@ -1,4 +1,5 @@
 import { LightningElement, track, wire } from 'lwc';
+import { NavigationMixin } from 'lightning/navigation';
 import { loadScript } from 'lightning/platformResourceLoader';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import createCandidateWithFile from '@salesforce/apex/ProcessResumeController.createCandidateWithFile';
@@ -10,7 +11,7 @@ import MAMMOTH_LIB from '@salesforce/resourceUrl/mammoth';
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024; // must match MAX_FILE_BYTES in ProcessResumeController
 
-export default class ProcessResume extends LightningElement {
+export default class ProcessResume extends NavigationMixin(LightningElement) {
     @track isLoading = false;
     @track technologyOptions = [];
     @track filteredJdOptions = [];
@@ -112,6 +113,19 @@ export default class ProcessResume extends LightningElement {
         this.selectedJd = event.detail.value;
     }
 
+    handleClose() {
+        this[NavigationMixin.Navigate]({
+            type: 'standard__objectPage',
+            attributes: {
+                objectApiName: 'Techwize_HR360__Candidate__c',
+                actionName: 'list'
+            },
+            state: {
+                filterName: 'Recent'
+            }
+        });
+    }
+
     // Choose File -> extract text in the browser -> Create candidate + Generate Questions (one Apex call)
     async handleResumeFileChange(event) {
         const input = event.target;
@@ -161,6 +175,13 @@ export default class ProcessResume extends LightningElement {
                 this.enableEmail = false;
                 this.candidateId = result.candidateId;
                 this.showToast('Success', 'Resume uploaded and questions saved successfully!', 'success');
+                this[NavigationMixin.Navigate]({
+                    type: 'standard__recordPage',
+                    attributes: {
+                        recordId: result.candidateId,
+                        actionName: 'view'
+                    }
+                });
             }
         } catch (error) {
             console.error('Error:', error);

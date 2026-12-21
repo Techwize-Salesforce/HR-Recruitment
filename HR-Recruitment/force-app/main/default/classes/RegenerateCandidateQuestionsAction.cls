@@ -38,6 +38,7 @@ public with sharing class RegenerateCandidateQuestionsAction {
                 res.success = controllerRes != null && controllerRes.get('status') == 'success';
                 res.message = controllerRes != null ? String.valueOf(controllerRes.get('message')) : 'Questions regenerated.';
             } catch (Exception e) {
+                ErrorLogService.log('RegenerateCandidateQuestionsAction', 'regenerateQuestions', e, req.candidateId);
                 res.message = e.getMessage();
             }
             results.add(res);

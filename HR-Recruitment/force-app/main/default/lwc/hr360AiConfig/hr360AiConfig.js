@@ -8,10 +8,11 @@ const PROVIDERS = [
         placeholder: 'sk-ant-api03-\u2026',
         steps: [
             ['Sign in to the Anthropic Console', 'Use the account that owns your organisation\u2019s billing.'],
-            ['Go to Settings \u2192 API Keys', 'Keys are shared per workspace, so confirm the correct workspace is selected.'],
-            ['Choose Create Key and name it \u201cHR360\u201d', 'Naming it after the package keeps the key easy to audit later.'],
-            ['Copy the key \u2014 it is shown only once', 'If you lose it, revoke it and create a new one. Never email the key to a colleague.'],
-            ['Confirm billing and credits are enabled', 'Requests fail when the workspace has no credit balance.']
+            ['Go to Settings \u2192 API Keys', 'Keys are scoped per workspace, so confirm the correct workspace is selected.'],
+            ['Choose Create Key and name it \u201cHR360\u201d', 'Naming it after the package keeps the key easy to audit and rotate later.'],
+            ['Copy the key \u2014 it is shown only once', 'If you lose it, revoke it and create a new one. Never share keys in email or chat.'],
+            ['Confirm billing and credits are active', 'API requests fail when the workspace has no available credit balance.'],
+            ['Verify Remote Site Setting & save', 'In Setup \u2192 Remote Site Settings, confirm Claude_URL is Active. Paste the key below and click Save configuration.']
         ]
     },
     {
@@ -20,10 +21,11 @@ const PROVIDERS = [
         placeholder: 'sk-proj-\u2026',
         steps: [
             ['Sign in to the OpenAI Platform', 'Use the account that owns your organisation\u2019s billing.'],
-            ['Open API keys', 'Find it in the left navigation of the dashboard.'],
-            ['Create new secret key', 'Name it \u201cHR360\u201d so it is easy to audit later.'],
-            ['Copy the key \u2014 it is shown only once', 'If you lose it, revoke it and create a new one.'],
-            ['Confirm billing is enabled for the project', 'Requests are rejected when the project has no billing set up.']
+            ['Open Dashboard \u2192 API keys', 'Confirm the correct project is selected before creating the key.'],
+            ['Choose Create new secret key and name it \u201cHR360\u201d', 'Grant full/standard permissions needed for chat/responses API calls.'],
+            ['Copy the key \u2014 it is shown only once', 'If you lose it, revoke it and create a new one. Never share keys in email or chat.'],
+            ['Confirm billing is enabled for the project', 'Requests are rejected when the project has no active billing or credit balance.'],
+            ['Verify Remote Site Setting & save', 'In Setup \u2192 Remote Site Settings, confirm OpenAI_URL is Active. Paste the key below and click Save configuration.']
         ]
     },
     {
@@ -31,10 +33,12 @@ const PROVIDERS = [
         iconFile: 'gemini.svg',
         placeholder: 'AIza\u2026',
         steps: [
-            ['Open Google AI Studio', 'Sign in with the Google account your organisation uses.'],
-            ['Choose Get API key', 'It is in the left navigation.'],
-            ['Create the key in a Google Cloud project', 'Pick an existing project or create one called \u201cHR360\u201d.'],
-            ['Copy the key', 'Store it only in the field below, never in email or chat.']
+            ['Open Google AI Studio', 'Sign in with the Google account your organisation manages.'],
+            ['Choose Get API key', 'Find it in the left navigation of Google AI Studio.'],
+            ['Create the key in a Google Cloud project', 'Pick an existing project or create one called \u201cHR360\u201d (ensure the Generative Language API is allowed).'],
+            ['Copy the key', 'Store it only in the API key field below \u2014 never in email or chat.'],
+            ['Confirm billing / quota is enabled', 'Requests fail if the project exceeds free-tier quota or has billing disabled.'],
+            ['Verify Remote Site Settings & save', 'In Setup \u2192 Remote Site Settings, confirm Gemini_API and Gemini_URL are Active. Paste the key below and click Save configuration.']
         ]
     }
 ];

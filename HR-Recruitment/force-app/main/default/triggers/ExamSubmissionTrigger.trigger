@@ -7,6 +7,7 @@ trigger ExamSubmissionTrigger on Exam_Submission__e (after insert) {
             Id candidateId = Id.valueOf(evt.Candidate_Id__c.trim());
             System.enqueueJob(new CandidateEvaluationQueueable(candidateId));
         } catch (Exception e) {
+            ErrorLogService.log('ExamSubmissionTrigger', 'after insert', e, evt.Candidate_Id__c, 'Trigger');
             System.debug('ExamSubmissionTrigger skipped invalid Candidate_Id__c: ' + evt.Candidate_Id__c);
         }
     }

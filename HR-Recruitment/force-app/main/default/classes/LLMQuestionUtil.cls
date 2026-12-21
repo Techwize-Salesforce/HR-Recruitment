@@ -116,6 +116,7 @@ public without sharing class LLMQuestionUtil
         }
         catch (Exception e)
         {
+            ErrorLogService.log('LLMQuestionUtil', 'parseQuestions', e);
             throw new AuraHandledException('The AI returned an unreadable response. Please try again.');
         }
 

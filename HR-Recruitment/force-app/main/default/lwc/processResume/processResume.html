@@ -1,9 +1,20 @@
 <template>
-    <div class="page-background">
-        <div class="overlay"></div>
-        <div class="center-container">
-            <lightning-card style="--slds-c-card-color-background: #87d1d2;" title="Upload Resume" icon-name="custom:custom63" class="custom-card">
+    <section role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="upload-resume-heading" class="slds-modal slds-fade-in-open">
+        <div class="slds-modal__container">
+            <header class="slds-modal__header">
+                <lightning-button-icon
+                    icon-name="utility:close"
+                    variant="bare-inverse"
+                    size="large"
+                    alternative-text="Close"
+                    title="Close"
+                    class="slds-modal__close"
+                    onclick={handleClose}>
+                </lightning-button-icon>
+                <h2 id="upload-resume-heading" class="slds-modal__title slds-hyphenate">Upload Resume</h2>
+            </header>
 
+            <div class="slds-modal__content slds-p-around_large modal-body">
                 <!-- Spinner -->
                 <template if:true={isLoading}>
                     <lightning-spinner alternative-text="Loading" size="medium" variant="brand"></lightning-spinner>
@@ -11,7 +22,6 @@
 
                 <!-- Form Section -->
                 <div class="form-container">
-
                     <!-- Select Technology -->
                     <lightning-combobox
                         name="technology"
@@ -41,14 +51,6 @@
 
                     <!-- Upload Resume -->
                     <div class="upload-section">
-                        <!-- <lightning-file-upload
-                            label="Upload Resume File"
-                            name="fileUploader"
-                            accept=".pdf,.docx"
-                            onuploadfinished={handleFileUpload}
-                            disabled={isLoading}
-                            class="custom-file">
-                        </lightning-file-upload> -->
                         <lightning-input
                             type="file"
                             label="Upload Resume (.pdf, .docx)"
@@ -59,7 +61,12 @@
                         </lightning-input>
                     </div>
                 </div>
-            </lightning-card>
+            </div>
+
+            <footer class="slds-modal__footer">
+                <lightning-button label="Cancel" onclick={handleClose} disabled={isLoading}></lightning-button>
+            </footer>
         </div>
-    </div>
+    </section>
+    <div class="slds-backdrop slds-backdrop_open"></div>
 </template>

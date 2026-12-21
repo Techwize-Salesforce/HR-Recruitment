@@ -104,6 +104,7 @@ public with sharing class ScheduleCandidateExamAction {
         try {
             sendScheduledEmail(cand.Candidate_Email__c, recruiterEmail, examLink, code, req.scheduledDateTime, expiryTime);
         } catch (Exception e) {
+            ErrorLogService.log('ScheduleCandidateExamAction', 'processRequest', e, req.candidateId);
             res.message = 'Exam schedule saved, but failed to send email: ' + e.getMessage();
             res.examLink = examLink;
             res.expiryTime = expiryTime;

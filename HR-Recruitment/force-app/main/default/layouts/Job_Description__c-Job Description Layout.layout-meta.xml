@@ -233,6 +233,14 @@
             <quickActionName>FeedItem.QuestionPost</quickActionName>
         </quickActionListItems>
     </quickActionList>
+    <relatedLists>
+        <fields>NAME</fields>
+        <fields>Candidate_Email__c</fields>
+        <fields>Test_Status__c</fields>
+        <fields>Overall_Score__c</fields>
+        <fields>Scheduled_Exam_Time__c</fields>
+        <relatedList>Candidate__c.Job_Description__c</relatedList>
+    </relatedLists>
     <showEmailCheckbox>false</showEmailCheckbox>
     <showHighlightsPanel>false</showHighlightsPanel>
     <showInteractionLogPanel>false</showInteractionLogPanel>

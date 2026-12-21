@@ -101,6 +101,7 @@ public without sharing class LLMEvaluationUtil
         }
         catch (Exception e)
         {
+            ErrorLogService.log('LLMEvaluationUtil', 'parseEvaluations', e);
             throw new AuraHandledException('The AI returned an unreadable evaluation response. Please try again.');
         }
 
