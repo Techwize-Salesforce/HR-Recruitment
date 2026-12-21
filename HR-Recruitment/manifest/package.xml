@@ -13,8 +13,6 @@
         <members>GeminiQuestionService</members>
         <members>GeminiQuestionServiceTest</members>
         <members>HR360Constants</members>
-        <members>HR360PostInstall</members>
-        <members>HR360PostInstallTest</members>
         <members>HR360SetupController</members>
         <members>HR360SetupControllerTest</members>
         <members>HR360SiteService</members>
@@ -119,7 +117,6 @@
         <name>QuickAction</name>
     </types>
     <types>
-        <members>ApexDevNet</members>
         <members>Claude_URL</members>
         <members>Gemini_API</members>
         <members>Gemini_URL</members>
