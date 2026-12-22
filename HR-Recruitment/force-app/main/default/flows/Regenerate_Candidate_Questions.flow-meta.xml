@@ -24,6 +24,7 @@
         <storeOutputAutomatically>true</storeOutputAutomatically>
     </actionCalls>
     <apiVersion>64.0</apiVersion>
+    <areMetricsLoggedToDataCloud>false</areMetricsLoggedToDataCloud>
     <environments>Default</environments>
     <interviewLabel>Regenerate Candidate Questions {!$Flow.CurrentDateTime}</interviewLabel>
     <label>Regenerate Candidate Questions</label>
@@ -76,22 +77,6 @@
         <storeOutputAutomatically>true</storeOutputAutomatically>
     </recordCreates>
     <screens>
-        <name>Flow_Error_Screen</name>
-        <label>Unexpected Error</label>
-        <locationX>440</locationX>
-        <locationY>458</locationY>
-        <allowBack>false</allowBack>
-        <allowFinish>true</allowFinish>
-        <allowPause>false</allowPause>
-        <fields>
-            <name>Flow_Error_Text</name>
-            <fieldText>&lt;p&gt;&lt;span style="color: rgb(194, 57, 52); font-size: 14px;"&gt;&lt;strong&gt;An unexpected error occurred&lt;/strong&gt;&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;The error has been logged for review. Details: {!$Flow.FaultMessage}&lt;/p&gt;</fieldText>
-            <fieldType>DisplayText</fieldType>
-        </fields>
-        <showFooter>true</showFooter>
-        <showHeader>true</showHeader>
-    </screens>
-    <screens>
         <name>Confirm_Regenerate_Screen</name>
         <label>Regenerate Questions</label>
         <locationX>176</locationX>
@@ -106,8 +91,40 @@
             <name>Confirm_Text</name>
             <fieldText>&lt;p&gt;This will generate a new set of questions based on the candidate&apos;s resume and job description, and delete the existing unanswered questions.&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;Note: Questions cannot be regenerated if the exam has already been started, answered, or submitted.&lt;/p&gt;</fieldText>
             <fieldType>DisplayText</fieldType>
+            <styleProperties>
+                <verticalAlignment>
+                    <stringValue>top</stringValue>
+                </verticalAlignment>
+                <width>
+                    <stringValue>12</stringValue>
+                </width>
+            </styleProperties>
         </fields>
         <nextOrFinishButtonLabel>Regenerate Questions</nextOrFinishButtonLabel>
+        <showFooter>true</showFooter>
+        <showHeader>true</showHeader>
+    </screens>
+    <screens>
+        <name>Flow_Error_Screen</name>
+        <label>Unexpected Error</label>
+        <locationX>440</locationX>
+        <locationY>458</locationY>
+        <allowBack>false</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>false</allowPause>
+        <fields>
+            <name>Flow_Error_Text</name>
+            <fieldText>&lt;p&gt;&lt;span style=&quot;color: rgb(194, 57, 52); font-size: 14px;&quot;&gt;&lt;strong&gt;An unexpected error occurred&lt;/strong&gt;&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;The error has been logged for review. Details: {!$Flow.FaultMessage}&lt;/p&gt;</fieldText>
+            <fieldType>DisplayText</fieldType>
+            <styleProperties>
+                <verticalAlignment>
+                    <stringValue>top</stringValue>
+                </verticalAlignment>
+                <width>
+                    <stringValue>12</stringValue>
+                </width>
+            </styleProperties>
+        </fields>
         <showFooter>true</showFooter>
         <showHeader>true</showHeader>
     </screens>
@@ -123,6 +140,14 @@
             <name>Result_Text</name>
             <fieldText>&lt;p&gt;&lt;strong&gt;{!Regenerate_Questions_Action.message}&lt;/strong&gt;&lt;/p&gt;</fieldText>
             <fieldType>DisplayText</fieldType>
+            <styleProperties>
+                <verticalAlignment>
+                    <stringValue>top</stringValue>
+                </verticalAlignment>
+                <width>
+                    <stringValue>12</stringValue>
+                </width>
+            </styleProperties>
         </fields>
         <showFooter>true</showFooter>
         <showHeader>true</showHeader>

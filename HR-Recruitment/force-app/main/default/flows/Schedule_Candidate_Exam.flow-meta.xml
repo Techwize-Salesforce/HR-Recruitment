@@ -69,6 +69,7 @@
         </outputParameters>
     </actionCalls>
     <apiVersion>64.0</apiVersion>
+    <areMetricsLoggedToDataCloud>false</areMetricsLoggedToDataCloud>
     <decisions>
         <name>Is_Site_Configured</name>
         <label>Is Site Configured?</label>
@@ -155,8 +156,16 @@
         <allowPause>false</allowPause>
         <fields>
             <name>Flow_Error_Text</name>
-            <fieldText>&lt;p&gt;&lt;span style="color: rgb(194, 57, 52); font-size: 14px;"&gt;&lt;strong&gt;An unexpected error occurred&lt;/strong&gt;&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;The error has been logged for review. Details: {!$Flow.FaultMessage}&lt;/p&gt;</fieldText>
+            <fieldText>&lt;p&gt;&lt;span style=&quot;color: rgb(194, 57, 52); font-size: 14px;&quot;&gt;&lt;strong&gt;An unexpected error occurred&lt;/strong&gt;&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;The error has been logged for review. Details: {!$Flow.FaultMessage}&lt;/p&gt;</fieldText>
             <fieldType>DisplayText</fieldType>
+            <styleProperties>
+                <verticalAlignment>
+                    <stringValue>top</stringValue>
+                </verticalAlignment>
+                <width>
+                    <stringValue>12</stringValue>
+                </width>
+            </styleProperties>
         </fields>
         <showFooter>true</showFooter>
         <showHeader>true</showHeader>
@@ -173,6 +182,14 @@
             <name>Result_Message</name>
             <fieldText>&lt;p&gt;&lt;strong&gt;{!varResultMessage}&lt;/strong&gt;&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;&lt;strong&gt;Link Valid Until:&lt;/strong&gt; {!varExpiryTime}&lt;/p&gt;&lt;p&gt;&lt;strong&gt;Exam Link:&lt;/strong&gt; {!varExamLink}&lt;/p&gt;</fieldText>
             <fieldType>DisplayText</fieldType>
+            <styleProperties>
+                <verticalAlignment>
+                    <stringValue>top</stringValue>
+                </verticalAlignment>
+                <width>
+                    <stringValue>12</stringValue>
+                </width>
+            </styleProperties>
         </fields>
         <showFooter>true</showFooter>
         <showHeader>true</showHeader>
@@ -195,6 +212,14 @@
             <fieldType>InputField</fieldType>
             <helpText>&lt;p&gt;Select the date and time for the candidate&apos;s exam. The exam link will remain valid for the exam duration plus 1 hour from this time.&lt;/p&gt;</helpText>
             <isRequired>true</isRequired>
+            <styleProperties>
+                <verticalAlignment>
+                    <stringValue>top</stringValue>
+                </verticalAlignment>
+                <width>
+                    <stringValue>12</stringValue>
+                </width>
+            </styleProperties>
         </fields>
         <nextOrFinishButtonLabel>Schedule &amp; Send Email</nextOrFinishButtonLabel>
         <showFooter>true</showFooter>
@@ -210,8 +235,16 @@
         <allowPause>false</allowPause>
         <fields>
             <name>Site_Error_Message</name>
-            <fieldText>&lt;p&gt;&lt;span style="color: rgb(194, 57, 52); font-size: 14px;"&gt;&lt;strong&gt;Exam Site Not Configured&lt;/strong&gt;&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;{!varErrorMessage}&lt;/p&gt;</fieldText>
+            <fieldText>&lt;p&gt;&lt;span style=&quot;color: rgb(194, 57, 52); font-size: 14px;&quot;&gt;&lt;strong&gt;Exam Site Not Configured&lt;/strong&gt;&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;{!varErrorMessage}&lt;/p&gt;</fieldText>
             <fieldType>DisplayText</fieldType>
+            <styleProperties>
+                <verticalAlignment>
+                    <stringValue>top</stringValue>
+                </verticalAlignment>
+                <width>
+                    <stringValue>12</stringValue>
+                </width>
+            </styleProperties>
         </fields>
         <showFooter>true</showFooter>
         <showHeader>true</showHeader>

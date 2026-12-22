@@ -36,6 +36,7 @@ public without sharing class ExamPlatformController {
             SELECT Id, Test_Status__c, Verification_Code__c, Scheduled_Exam_Time__c, Link_Expiry_Time__c
             FROM Candidate__c
             WHERE Candidate_Email__c = :normalizedEmail
+            WITH USER_MODE
             LIMIT 1
         ];
 
@@ -109,7 +110,7 @@ public without sharing class ExamPlatformController {
         Integer remainingSeconds;
         if (candidate.Exam_Start_Time__c == null) {
             candidate.Exam_Start_Time__c = System.now();
-            update candidate;
+            update as user candidate;
             remainingSeconds = totalSeconds;
         } else {
             Long elapsedSeconds = (System.now().getTime() - candidate.Exam_Start_Time__c.getTime()) / 1000;
@@ -121,6 +122,7 @@ public without sharing class ExamPlatformController {
             SELECT Id, Name, Question__c, Answer__c
             FROM Question_Answer__c
             WHERE Candidate__c = :candidate.Id
+            WITH USER_MODE
             ORDER BY Name
             LIMIT 500
         ];
@@ -174,6 +176,7 @@ public without sharing class ExamPlatformController {
             SELECT Id
             FROM Question_Answer__c
             WHERE Candidate__c = :candidate.Id
+            WITH USER_MODE
             LIMIT 500
         ]);
 
@@ -200,11 +203,11 @@ public without sharing class ExamPlatformController {
         }
 
         if (!toUpdate.isEmpty()) {
-            update toUpdate;
+            update as user toUpdate;
         }
 
         candidate.Test_Status__c = 'Submitted';
-        update candidate;
+        update as user candidate;
 
         String technologyName = (candidate.Job_Description__r != null && candidate.Job_Description__r.Technology__r != null)
             ? candidate.Job_Description__r.Technology__r.Name
@@ -231,6 +234,7 @@ public without sharing class ExamPlatformController {
                    Job_Description__r.Recruiter_Name__r.Email
             FROM Candidate__c
             WHERE Candidate_Email__c = :email
+            WITH USER_MODE
             LIMIT 1
         ];
 
