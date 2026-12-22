@@ -113,7 +113,7 @@ public with sharing class HR360SiteService {
             SELECT Id, MasterLabel, UrlPathPrefix
             FROM Site
             WHERE Status = 'Active' AND SiteType = 'Visualforce' WITH User_Mode
-            ORDER BY MasterLabel
+            ORDER BY MasterLabel 
         ]);
         if (sites.isEmpty()) {
             return new List<SiteOption>();
@@ -127,7 +127,7 @@ public with sharing class HR360SiteService {
             SELECT Name
             FROM ApexPage
             ORDER BY IsAvailableInTouch DESC, Name ASC
-            LIMIT 2
+            LIMIT 1
         ];
         String defaultPath = Page.ExamPlatform.getUrl()
             .replaceFirst('(?i)^/apex/(techwize_hr360__)?', '/');
