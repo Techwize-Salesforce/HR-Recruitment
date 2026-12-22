@@ -299,4 +299,27 @@
         <apexPage>ExamPlatform</apexPage>
         <enabled>true</enabled>
     </pageAccesses>
+
+        <tabSettings>
+        <tab>Candidate__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>Job_Description__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>Question_Answer__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>Technology__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+
+    <tabSettings>
+        <tab>HR360_Setup</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    
 </PermissionSet>
