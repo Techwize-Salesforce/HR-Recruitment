@@ -129,8 +129,8 @@ public with sharing class HR360SiteService {
             ORDER BY IsAvailableInTouch DESC, Name ASC
             LIMIT 2
         ];
-        String defaultPath = pages.isEmpty() ? null : '/' + pages[0].Name;
-        return buildSalesforceSiteOptions(sites.values(), domains, defaultPath);
+        String defaultPath = Page.ExamPlatform.getUrl()
+            .replaceFirst('(?i)^/apex/(techwize_hr360__)?', '/');
     }
 
     @TestVisible

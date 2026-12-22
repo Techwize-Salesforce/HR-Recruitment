@@ -144,9 +144,7 @@ export default class Hr360SiteConfig extends LightningElement {
             path: site.defaultPath || ''
         });
     }
-    handlePath(event) {
-        this.fire({ path: event.detail.value });
-    }
+    
     openGuide() { this.activeGuideSections = ['guide']; }
     handleRefresh() { this.loadSites(); }
 
