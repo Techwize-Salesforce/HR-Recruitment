@@ -22,7 +22,7 @@ public without sharing class ErrorLogService {
             if (ex == null) {
                 return;
             }
-            insert new Error_Log__c(
+              insert as system new Error_Log__c(
                 Class_or_Flow_Name__c = truncate(className, MAX_SHORT),
                 Method_Name__c = truncate(methodName, MAX_SHORT),
                 Error_Type__c = truncate(ex.getTypeName(), MAX_SHORT),
@@ -38,7 +38,7 @@ public without sharing class ErrorLogService {
 
     public static void logMessage(String className, String methodName, String errorType, String message, String recordId, String source) {
         try {
-            insert new Error_Log__c(
+            insert as system new Error_Log__c(
                 Class_or_Flow_Name__c = truncate(className, MAX_SHORT),
                 Method_Name__c = truncate(methodName, MAX_SHORT),
                 Error_Type__c = truncate(errorType, MAX_SHORT),

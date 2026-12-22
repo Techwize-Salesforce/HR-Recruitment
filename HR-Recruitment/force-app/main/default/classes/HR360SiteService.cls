@@ -112,14 +112,14 @@ public with sharing class HR360SiteService {
         Map<Id, Site> sites = new Map<Id, Site>([
             SELECT Id, MasterLabel, UrlPathPrefix
             FROM Site
-            WHERE Status = 'Active' AND SiteType = 'Visualforce'
+            WHERE Status = 'Active' AND SiteType = 'Visualforce' WITH User_Mode
             ORDER BY MasterLabel
         ]);
         if (sites.isEmpty()) {
             return new List<SiteOption>();
         }
         Map<Id, String> domains = new Map<Id, String>();
-        for (DomainSite ds : [SELECT SiteId, Domain.Domain FROM DomainSite WHERE SiteId IN :sites.keySet()]) {
+        for (DomainSite ds : [SELECT SiteId, Domain.Domain FROM DomainSite WHERE SiteId IN :sites.keySet() with user_mode]) {
             domains.put(ds.SiteId, ds.Domain.Domain);
         }
 
@@ -127,7 +127,7 @@ public with sharing class HR360SiteService {
             SELECT Name
             FROM ApexPage
             ORDER BY IsAvailableInTouch DESC, Name ASC
-            LIMIT 1
+            LIMIT 2
         ];
         String defaultPath = pages.isEmpty() ? null : '/' + pages[0].Name;
         return buildSalesforceSiteOptions(sites.values(), domains, defaultPath);

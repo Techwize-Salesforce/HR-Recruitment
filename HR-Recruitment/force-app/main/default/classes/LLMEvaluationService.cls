@@ -28,13 +28,13 @@ public without sharing class LLMEvaluationService
 
         if (!qaUpdates.isEmpty())
         {
-            update qaUpdates;
+            update as system qaUpdates;
         }
 
         if (count > 0 && candidateId != null)
         {
             Decimal avgScore = (totalScore / count).setScale(2);
-            update new Candidate__c(
+            update as system new Candidate__c(
                 Id = candidateId,
                 Overall_Score__c = avgScore,
                 Test_Status__c = 'Evaluated'

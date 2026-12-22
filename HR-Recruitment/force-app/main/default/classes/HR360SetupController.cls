@@ -164,8 +164,10 @@ public with sharing class HR360SetupController {
     }
 
     try {
-        if (isNew) { insert ai; } else { update ai; }
-        if (!others.isEmpty()) { update others; }
+        // if (isNew) { insert ai; } else { update ai; }
+        // if (!others.isEmpty()) { update others; }
+        if (isNew) { insert as user ai; } else { update as user ai; }
+        if (!others.isEmpty()) { update as user others; }
     } catch (DmlException e) {
         ErrorLogService.log('HR360SetupController', 'saveAi', e);
         if (isNew && e.getDmlType(0) == StatusCode.DUPLICATE_VALUE) {
@@ -199,6 +201,12 @@ public with sharing class HR360SetupController {
         siteCfg.Is_Configured__c = true;
         siteCfg.Last_Saved_By__c = savedBy;
         siteCfg.Last_Saved_On__c = now;
-        upsert siteCfg;
+        //upsert siteCfg;
+          try {
+            upsert as user siteCfg;
+        } catch (DmlException e) {
+            ErrorLogService.log('HR360SetupController', 'saveSite', e);
+            fail('Could not save site configuration: ' + e.getDmlMessage(0));
+        }
     }
 }
