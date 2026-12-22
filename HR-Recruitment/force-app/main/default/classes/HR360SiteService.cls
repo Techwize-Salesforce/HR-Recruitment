@@ -131,6 +131,8 @@ public with sharing class HR360SiteService {
         ];
         String defaultPath = Page.ExamPlatform.getUrl()
             .replaceFirst('(?i)^/apex/(techwize_hr360__)?', '/');
+        return buildSalesforceSiteOptions(sites.values(), domains, defaultPath);
+
     }
 
     @TestVisible
