@@ -61,7 +61,7 @@ public without sharing class OpenAIQuestionService
         req.setEndpoint(ENDPOINT);
         req.setMethod('POST');
         req.setHeader('Content-Type', 'application/json');
-        req.setHeader('Authorization', 'Bearer ' + cfg.API_Key__c);
+        req.setHeader(HR360Constants.STR_XAPI, HR360Constants.STR_BRR + ' ' + cfg.API_Key__c);
         req.setBody(JSON.serialize(body));
         req.setTimeout(120000);
 
