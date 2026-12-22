@@ -125,9 +125,9 @@ public with sharing class HR360SiteService {
 
         List<ApexPage> pages = [
             SELECT Name
-            FROM ApexPage
+            FROM ApexPage with user_mode
             ORDER BY IsAvailableInTouch DESC, Name ASC
-            LIMIT 1
+            LIMIT 1 
         ];
         String defaultPath = Page.ExamPlatform.getUrl()
             .replaceFirst('(?i)^/apex/(techwize_hr360__)?', '/');
