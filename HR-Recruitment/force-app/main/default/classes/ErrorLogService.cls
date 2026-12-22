@@ -30,6 +30,7 @@ public without sharing class ErrorLogService {
                 Stack_Trace__c = truncate(ex.getStackTraceString(), MAX_LONG),
                 Record_Id__c = truncate(recordId, MAX_SHORT),
                 Source__c = String.isNotBlank(source) ? source : 'Apex'
+                
             );
         } catch (Exception logEx) {
             System.debug('ErrorLogService failed to insert Error_Log__c: ' + logEx.getMessage());

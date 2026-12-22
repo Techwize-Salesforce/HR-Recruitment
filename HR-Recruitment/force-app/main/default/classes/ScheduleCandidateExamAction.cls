@@ -26,6 +26,7 @@ public with sharing class ScheduleCandidateExamAction {
 
         @InvocableVariable(label='Link Expiry Time')
         public Datetime expiryTime;
+        
     }
 
     @InvocableMethod(

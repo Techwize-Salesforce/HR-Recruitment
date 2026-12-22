@@ -41,7 +41,7 @@ public with sharing class HR360SiteService {
 
     public static SiteOption findSite(String siteType, String siteId) {
         for (SiteOption s : getActiveSites(siteType)) {
-            if (s.id == siteId) {
+            if (s.id == siteId) { 
                 return s;
             }
         }

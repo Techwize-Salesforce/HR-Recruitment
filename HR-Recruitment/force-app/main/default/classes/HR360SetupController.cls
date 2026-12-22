@@ -24,6 +24,7 @@ public with sharing class HR360SetupController {
         public String siteType;
         public String siteId;
         public String path;
+        
     }
 
     private static void fail(String message) {

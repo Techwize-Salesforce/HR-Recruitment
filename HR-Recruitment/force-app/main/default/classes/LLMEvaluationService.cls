@@ -38,6 +38,7 @@ public without sharing class LLMEvaluationService
                 Id = candidateId,
                 Overall_Score__c = avgScore,
                 Test_Status__c = 'Evaluated'
+                
             );
         }
     }
