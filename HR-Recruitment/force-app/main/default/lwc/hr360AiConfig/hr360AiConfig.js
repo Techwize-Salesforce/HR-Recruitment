@@ -73,10 +73,24 @@ export default class Hr360AiConfig extends LightningElement {
     get keyPlaceholder() { return this.current.placeholder; }
 
     // ---------- guide ----------
-    get steps() {
+    // get steps() {
+    //     const list = this.current.steps;
+    //     return list.map((s, i) => ({ n: i + 1, title: s[0], body: s[1], hasLink: i === 0, isLast: i === list.length - 1 }));
+    // }
+
+         get steps() {
         const list = this.current.steps;
-        return list.map((s, i) => ({ n: i + 1, title: s[0], body: s[1], hasLink: i === 0, isLast: i === list.length - 1 }));
+        const phrase = 'it is shown only once';
+        return list.map((s, i) => ({
+            n: i + 1,
+            title: s[0].replace(phrase, ''),
+            warning: s[0].includes(phrase) ? phrase : '',
+            body: s[1],
+            hasLink: i === 0,
+            isLast: i === list.length - 1
+        }));
     }
+
     get guideSectionLabel() {
         return 'How to get your ' + this.providerName + ' API key (' + this.current.steps.length + ' steps \u00b7 ' + this.consoleName + ')';
     }
