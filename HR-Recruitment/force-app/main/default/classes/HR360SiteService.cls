@@ -41,7 +41,7 @@ public with sharing class HR360SiteService {
 
     public static SiteOption findSite(String siteType, String siteId) {
         for (SiteOption s : getActiveSites(siteType)) {
-            if (s.id == siteId) {
+            if (s.id == siteId) { 
                 return s;
             }
         }
@@ -61,6 +61,11 @@ public with sharing class HR360SiteService {
             }
             if (!byNetworkId.isEmpty()) {
                 populateExperienceDefaultPaths(byNetworkId);
+                for (SiteOption o : options) {
+                    if (String.isBlank(o.defaultPath)) {
+                        o.defaultPath = '/ExamPlatform';
+                    }
+                }
             }
         } catch (QueryException e) {
             // Experience Cloud is not enabled in this org: no sites to list.
@@ -112,25 +117,27 @@ public with sharing class HR360SiteService {
         Map<Id, Site> sites = new Map<Id, Site>([
             SELECT Id, MasterLabel, UrlPathPrefix
             FROM Site
-            WHERE Status = 'Active' AND SiteType = 'Visualforce'
-            ORDER BY MasterLabel
+            WHERE Status = 'Active' AND SiteType = 'Visualforce' WITH User_Mode
+            ORDER BY MasterLabel 
         ]);
         if (sites.isEmpty()) {
             return new List<SiteOption>();
         }
         Map<Id, String> domains = new Map<Id, String>();
-        for (DomainSite ds : [SELECT SiteId, Domain.Domain FROM DomainSite WHERE SiteId IN :sites.keySet()]) {
+        for (DomainSite ds : [SELECT SiteId, Domain.Domain FROM DomainSite WHERE SiteId IN :sites.keySet() with user_mode]) {
             domains.put(ds.SiteId, ds.Domain.Domain);
         }
 
         List<ApexPage> pages = [
             SELECT Name
-            FROM ApexPage
+            FROM ApexPage with user_mode
             ORDER BY IsAvailableInTouch DESC, Name ASC
-            LIMIT 1
+            LIMIT 1 
         ];
-        String defaultPath = pages.isEmpty() ? null : '/' + pages[0].Name;
+        String defaultPath = Page.ExamPlatform.getUrl()
+            .replaceFirst('(?i)^/apex/(techwize_hr360__)?', '/');
         return buildSalesforceSiteOptions(sites.values(), domains, defaultPath);
+
     }
 
     @TestVisible

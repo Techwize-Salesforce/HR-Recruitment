@@ -1,7 +1,7 @@
 {
   "packageDirectories": [
     {
-      "versionName": "ver 0.1 - Beta 3",
+      "versionName": "ver 0.1 - Beta 5",
       "versionNumber": "0.1.0.NEXT",
       "path": "force-app",
       "default": true,
@@ -17,6 +17,8 @@
     "Techwize HR360": "0Hofu000000GklFCAS",
     "Techwize HR360@0.1.0-1-feature/Object-Structure": "04tfu00000049pVAAQ",
     "Techwize HR360@0.1.0-1-Beta-2-18Dec2026": "04tfu0000004FBlAAM",
-    "Techwize HR360@0.1.0-1-Beta-3-21Dec2026": "04tfu0000004GfhAAE"
+    "Techwize HR360@0.1.0-1-Beta-3-21Dec2026": "04tfu0000004GfhAAE",
+    "Techwize HR360@0.1.0-1-Beta-4-22-Dec-2026": "04tfu0000004JfBAAU",
+    "Techwize HR360@0.1.0-1-Beta-5_23-Dec-2026": "04tfu0000004KY1AAM"
   }
 }

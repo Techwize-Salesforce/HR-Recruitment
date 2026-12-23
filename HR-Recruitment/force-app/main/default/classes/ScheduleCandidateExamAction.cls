@@ -26,6 +26,7 @@ public with sharing class ScheduleCandidateExamAction {
 
         @InvocableVariable(label='Link Expiry Time')
         public Datetime expiryTime;
+        
     }
 
     @InvocableMethod(
@@ -60,8 +61,8 @@ public with sharing class ScheduleCandidateExamAction {
                    Job_Description__r.Exam_Duration_In_Minutes__c,
                    Job_Description__r.Technology__r.Duration__c,
                    Job_Description__r.Recruiter_Name__r.Email
-            FROM Candidate__c
-            WHERE Id = :req.candidateId
+            FROM Candidate__c 
+            WHERE Id = :req.candidateId with user_mode
             LIMIT 1
         ];
 
@@ -94,7 +95,8 @@ public with sharing class ScheduleCandidateExamAction {
         cand.Scheduled_Exam_Time__c = req.scheduledDateTime;
         cand.Link_Expiry_Time__c = expiryTime;
         cand.Verification_Code__c = code;
-        update cand;
+        
+        update as user cand;
 
         String examLink = buildCandidateExamUrl(siteCfg.Final_Exam_URL__c, cand.Candidate_Email__c);
         String recruiterEmail = (cand.Job_Description__r != null && cand.Job_Description__r.Recruiter_Name__r != null)
@@ -142,7 +144,7 @@ public with sharing class ScheduleCandidateExamAction {
         }
 
         List<OrgWideEmailAddress> oweas = [
-            SELECT Id FROM OrgWideEmailAddress WHERE Address = 'rohan@techwize.com' LIMIT 1
+            SELECT Id FROM OrgWideEmailAddress WITH SYSTEM_MODE  LIMIT 1
         ];
         if (!oweas.isEmpty()) {
             mail.setOrgWideEmailAddressId(oweas[0].Id);

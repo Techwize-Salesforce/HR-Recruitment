@@ -1,4 +1,4 @@
-public without sharing class ProcessResumeController 
+public with sharing class ProcessResumeController 
 {
     // Max resume size accepted from the browser as base64 (Apex sync heap is 6 MB: base64 string + decoded blob must fit)
     private static final Integer MAX_FILE_BYTES = 2 * 1024 * 1024;
@@ -7,14 +7,14 @@ public without sharing class ProcessResumeController
     @AuraEnabled(cacheable=true)
     public static List<Technology__C> getTechnologyNames() 
     {
-        List<Technology__C> techList = [SELECT Id, Name FROM Technology__C];
+        List<Technology__C> techList = [SELECT Id, Name FROM Technology__C WITH USER_MODE];
         return techList;
     }
     
     @AuraEnabled(cacheable=true)
     public static List<Job_Description__c> getJobDescriptions() 
     {
-        List<Job_Description__c> jdList = [SELECT Id, Name, Technology__c FROM Job_Description__c];
+        List<Job_Description__c> jdList = [SELECT Id, Name, Technology__c FROM Job_Description__c WITH USER_MODE];
         System.debug(':: jdList :: ' + jdList);
         return jdList;
     }
@@ -23,7 +23,7 @@ public without sharing class ProcessResumeController
     {
         try 
         {
-            List<Candidate__c> candidates = [SELECT Id, Candidate_Email__c FROM Candidate__c WHERE Candidate_Email__c = :canEmail LIMIT 1];
+            List<Candidate__c> candidates = [SELECT Id, Candidate_Email__c FROM Candidate__c WHERE Candidate_Email__c = :canEmail WITH USER_MODE LIMIT 1];
             
             if (candidates.isEmpty()) 
             {
@@ -39,14 +39,14 @@ public without sharing class ProcessResumeController
             
             // Save the code temporarily on candidate record
             candidate.Verification_Code__c = code;
-            update candidate;
+            update as user candidate;
             
             Messaging.SingleEmailMessage mail = new Messaging.SingleEmailMessage();
             mail.setToAddresses(new String[] { canEmail });
             mail.setCCAddresses(new String[] { recEmail });
             
             // Set a static from address (OWEA) if configured in org
-            List<OrgWideEmailAddress> oweas = [SELECT Id FROM OrgWideEmailAddress WHERE Address = 'rohan@techwize.com' LIMIT 1];
+            List<OrgWideEmailAddress> oweas = [SELECT Id FROM OrgWideEmailAddress WHERE Address = 'rohan@techwize.com' WITH SYSTEM_MODE LIMIT 1];
             if (!oweas.isEmpty())
             {
                 mail.setOrgWideEmailAddressId(oweas[0].Id);
@@ -140,13 +140,13 @@ public without sharing class ProcessResumeController
         
         System.debug('Extracted Email: ' + extractedEmail);
         
-        Technology__c examDuration = [SELECT Id, Name, Number_Of_Questions__c FROM Technology__c WHERE Name = :selectedTechnology LIMIT 1];
+        Technology__c examDuration = [SELECT Id, Name, Number_Of_Questions__c FROM Technology__c WHERE Name = :selectedTechnology WITH USER_MODE LIMIT 1];
         
         Integer numQuestions = (examDuration.Number_Of_Questions__c != null) ? Integer.valueOf(examDuration.Number_Of_Questions__c) : 0;
         
         System.debug('jdId : ' + jdId);
         Job_Description__c jd = [SELECT Id, Name, Min_Experience__c, Max_Experience__c, Education__c, Mandatory_Skills__c, Bonus_Skills__c, Description__c
-                                 FROM Job_Description__c WHERE Id = :jdId LIMIT 1];
+                                 FROM Job_Description__c WHERE Id = :jdId WITH USER_MODE LIMIT 1];
         
         // Format JD into a single text block
         String jobDescriptionText = formatJobDescription(jd);
@@ -164,11 +164,11 @@ public without sharing class ProcessResumeController
             fileTitle = fileTitle.substring(0, 240);
         }
         ContentVersion newCv = new ContentVersion(Title = fileTitle, PathOnClient = fileName, VersionData = fileBlob);
-        insert newCv;
-        Id fileId = [SELECT ContentDocumentId FROM ContentVersion WHERE Id = :newCv.Id LIMIT 1].ContentDocumentId;
+        insert as user newCv;
+        Id fileId = [SELECT ContentDocumentId FROM ContentVersion WHERE Id = :newCv.Id WITH USER_MODE LIMIT 1].ContentDocumentId;
         
         Candidate__c candidate;
-        List<Candidate__c> existingCandidates = [SELECT Id, Name FROM Candidate__c WHERE Candidate_Email__c = :extractedEmail LIMIT 1];
+        List<Candidate__c> existingCandidates = [SELECT Id, Name FROM Candidate__c WHERE Candidate_Email__c = :extractedEmail WITH USER_MODE LIMIT 1];
         
         if (!existingCandidates.isEmpty()) 
         {
@@ -176,7 +176,7 @@ public without sharing class ProcessResumeController
             System.debug('Existing candidate found: ' + candidate.Id);
             
             // Delete old resume(s)
-            List<ContentDocumentLink> oldLinks = [SELECT ContentDocumentId FROM ContentDocumentLink WHERE LinkedEntityId = :candidate.Id];
+            List<ContentDocumentLink> oldLinks = [SELECT ContentDocumentId FROM ContentDocumentLink WHERE LinkedEntityId = :candidate.Id WITH USER_MODE];
             
             if (!oldLinks.isEmpty()) 
             {
@@ -186,7 +186,7 @@ public without sharing class ProcessResumeController
                     docIdsToDelete.add(link.ContentDocumentId);
                 }
                 // Delete ContentDocument (which cascades to its ContentVersions)
-                delete [SELECT Id FROM ContentDocument WHERE Id IN :docIdsToDelete];
+                delete as user [SELECT Id FROM ContentDocument WHERE Id IN :docIdsToDelete WITH USER_MODE];
                 System.debug('Deleted old resumes for candidate.');
             }
             
@@ -197,21 +197,21 @@ public without sharing class ProcessResumeController
                 ShareType = 'V',
                 Visibility = 'AllUsers'
             );
-            insert newLink;
+            insert as user newLink;
             
             // Update resume file name + text
             candidate.Resume_File_Name__c = fileName;
             candidate.Resume_Text__c = resumeText;
-            update candidate;
+            update as user candidate;
         } 
         else 
         {
             candidate = new Candidate__c(Candidate_Email__c = extractedEmail, Resume_File_Name__c = fileName, Technology_Name__c = selectedTechnology, 
                                          Job_Description__c = jdId, Resume_Text__c = resumeText);
-            insert candidate;
+            insert as user candidate;
             
             ContentDocumentLink cdl = new ContentDocumentLink(ContentDocumentId = fileId, LinkedEntityId = candidate.Id, ShareType = 'V', Visibility = 'AllUsers');
-            insert cdl;
+            insert as user cdl;
         }
         
         System.debug('candidateId: ' + candidate.Id);
@@ -289,7 +289,7 @@ public without sharing class ProcessResumeController
         
         if (!records.isEmpty()) 
         {
-            insert records;
+            insert as user records;
             System.debug('Saved ' + records.size() + ' questions to Question_Answer__c');
         }
     }
@@ -297,7 +297,7 @@ public without sharing class ProcessResumeController
     @AuraEnabled
     public static Map<String,Object> sendEmailToCandidate(Id candidateId) 
     {
-        List<Candidate__c> detailCandidates = [SELECT Id, Name,Candidate_Email__c, Job_Description__r.Recruiter_Name__r.Email FROM Candidate__c WHERE Id = :candidateId LIMIT 1];
+        List<Candidate__c> detailCandidates = [SELECT Id, Name,Candidate_Email__c, Job_Description__r.Recruiter_Name__r.Email FROM Candidate__c WHERE Id = :candidateId WITH USER_MODE LIMIT 1];
         
         Map<String, Object> responseMap = new Map<String, Object>();
         if(!detailCandidates.isEmpty())
@@ -326,7 +326,7 @@ public without sharing class ProcessResumeController
             Candidate__c candidate = [SELECT Id, Candidate_Email__c, Resume_File_Name__c, Resume_Text__c, Technology_Name__c, Job_Description__c,
                                       Test_Status__c, Exam_Start_Time__c,
                                       Job_Description__r.Technology__r.Name, Job_Description__r.Technology__r.Number_Of_Questions__c
-                                      FROM Candidate__c WHERE Id = :candidateId LIMIT 1];
+                                      FROM Candidate__c WHERE Id = :candidateId WITH USER_MODE LIMIT 1];
 
             if (candidate.Test_Status__c != 'Not Started')
             {
@@ -341,6 +341,7 @@ public without sharing class ProcessResumeController
                 SELECT Id, Is_Answered__c, Answer__c
                 FROM Question_Answer__c
                 WHERE Candidate__c = :candidateId
+                WITH USER_MODE
             ];
             for (Question_Answer__c qa : existingQuestions)
             {
@@ -359,6 +360,7 @@ public without sharing class ProcessResumeController
             Job_Description__c jd = [SELECT Id, Name, Min_Experience__c, Max_Experience__c, Education__c, Mandatory_Skills__c, Bonus_Skills__c, Description__c
                                      FROM Job_Description__c
                                      WHERE Id = :candidate.Job_Description__c
+                                     WITH USER_MODE
                                      LIMIT 1];
             
             // Determine number of questions from Technology
@@ -372,7 +374,7 @@ public without sharing class ProcessResumeController
 
             if (!existingQuestions.isEmpty())
             {
-                delete existingQuestions;
+                delete as user existingQuestions;
             }
             saveGeneratedQuestions(candidateId, newQuestions);
             

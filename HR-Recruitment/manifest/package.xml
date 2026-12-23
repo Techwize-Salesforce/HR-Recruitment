@@ -106,11 +106,7 @@
         <members>processResume</members>
         <name>LightningComponentBundle</name>
     </types>
-    <types>
-        <members>Exam_Platform_Guest_Access</members>
-        <members>HR360_Admin_Access</members>
-        <name>PermissionSet</name>
-    </types>
+    
     <types>
         <members>Candidate__c.Regenerate_Questions</members>
         <members>Candidate__c.Schedule_Exam</members>
@@ -134,6 +130,11 @@
     <types>
         <members>Candidate__c.Upload_Resume</members>
         <name>WebLink</name>
+    </types>
+    <types>
+        <members>Exam_Platform_Guest_Access</members>
+        <members>HR360_Admin_Access</members>
+        <name>PermissionSet</name>
     </types>
     <version>68.0</version>
 </Package>
