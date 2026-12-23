@@ -48,6 +48,10 @@
         <name>AuraDefinitionBundle</name>
     </types>
     <types>
+        <members>Gemini_Generated_Image_f2fcb46c6978</members>
+        <name>ContentAsset</name>
+    </types>
+    <types>
         <members>HR360</members>
         <name>CustomApplication</name>
     </types>
