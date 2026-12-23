@@ -59,12 +59,33 @@
                             disabled={isInputDisabled}
                             class="custom-file">
                         </lightning-input>
+                        <template lwc:if={selectedFileName}>
+                            <p class="slds-text-body_small slds-m-top_x-small">Selected file: <strong>{selectedFileName}</strong></p>
+                        </template>
+                    </div>
+
+                    <!-- LLM Consent Checkbox -->
+                    <div class="consent-section">
+                        <lightning-input
+                            type="checkbox"
+                            label="I agree that the uploaded resume and candidate data will be shared with LLM models to generate screening questions."
+                            checked={isConsentAccepted}
+                            onchange={handleConsentChange}
+                            disabled={isLoading}>
+                        </lightning-input>
                     </div>
                 </div>
             </div>
 
             <footer class="slds-modal__footer">
                 <lightning-button label="Cancel" onclick={handleClose} disabled={isLoading}></lightning-button>
+                <lightning-button
+                    label="Upload"
+                    variant="brand"
+                    class="slds-m-left_x-small"
+                    onclick={handleUpload}
+                    disabled={isUploadDisabled}>
+                </lightning-button>
             </footer>
         </div>
     </section>
