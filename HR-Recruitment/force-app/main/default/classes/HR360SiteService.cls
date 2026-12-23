@@ -61,6 +61,11 @@ public with sharing class HR360SiteService {
             }
             if (!byNetworkId.isEmpty()) {
                 populateExperienceDefaultPaths(byNetworkId);
+                for (SiteOption o : options) {
+                    if (String.isBlank(o.defaultPath)) {
+                        o.defaultPath = '/ExamPlatform';
+                    }
+                }
             }
         } catch (QueryException e) {
             // Experience Cloud is not enabled in this org: no sites to list.
