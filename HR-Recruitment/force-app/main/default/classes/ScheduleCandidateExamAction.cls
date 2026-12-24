@@ -29,95 +29,215 @@ public with sharing class ScheduleCandidateExamAction {
         
     }
 
+    private class StagedSchedule {
+        Integer resultIndex;
+        Candidate__c cand;
+        Candidate__c updateRecord;
+        String examLink;
+        Datetime expiryTime;
+        String code;
+        String recruiterEmail;
+    }
+
     @InvocableMethod(
         label='Schedule Candidate Exam and Send Email'
         description='Saves scheduled exam time and expiry time on Candidate__c and emails the configured site link.'
     )
     public static List<ScheduleResult> scheduleExam(List<ScheduleRequest> requests) {
         List<ScheduleResult> results = new List<ScheduleResult>();
-        for (ScheduleRequest req : requests) {
-            results.add(processRequest(req));
+        if (requests == null || requests.isEmpty()) {
+            return results;
         }
-        return results;
-    }
 
-    private static ScheduleResult processRequest(ScheduleRequest req) {
-        ScheduleResult res = new ScheduleResult();
-        res.success = false;
+        for (Integer i = 0; i < requests.size(); i++) {
+            ScheduleResult res = new ScheduleResult();
+            res.success = false;
+            results.add(res);
+        }
 
         Exam_Site_Config__c siteCfg = Exam_Site_Config__c.getOrgDefaults();
         if (siteCfg == null || siteCfg.Is_Configured__c != true || String.isBlank(siteCfg.Final_Exam_URL__c)) {
-            res.message = 'No exam site is configured. Please configure the Exam Site in the HR360 Setup tab before scheduling an exam.';
-            return res;
+            for (ScheduleResult res : results) {
+                res.message = 'No exam site is configured. Please configure the Exam Site in the HR360 Setup tab before scheduling an exam.';
+            }
+            return results;
         }
 
-        if (req == null || req.candidateId == null || req.scheduledDateTime == null) {
-            res.message = 'Candidate Id and Scheduled Exam Date & Time are required.';
-            return res;
+        Set<Id> candidateIds = new Set<Id>();
+        for (ScheduleRequest req : requests) {
+            if (req != null && req.candidateId != null && req.scheduledDateTime != null) {
+                candidateIds.add(req.candidateId);
+            }
         }
 
-        List<Candidate__c> candidates = [
-            SELECT Id, Name, Candidate_Email__c, Test_Status__c, Verification_Code__c,
-                   Job_Description__r.Exam_Duration_In_Minutes__c,
-                   Job_Description__r.Technology__r.Duration__c,
-                   Job_Description__r.Recruiter_Name__r.Email
-            FROM Candidate__c 
-            WHERE Id = :req.candidateId with user_mode
-            LIMIT 1
+        Map<Id, Candidate__c> candidateMap = candidateIds.isEmpty()
+            ? new Map<Id, Candidate__c>()
+            : new Map<Id, Candidate__c>([
+                SELECT Id, Name, Candidate_Email__c, Test_Status__c, Verification_Code__c,
+                       Job_Description__r.Exam_Duration_In_Minutes__c,
+                       Job_Description__r.Technology__r.Duration__c,
+                       Job_Description__r.Recruiter_Name__r.Email
+                FROM Candidate__c
+                WHERE Id IN :candidateIds
+                WITH USER_MODE
+            ]);
+
+        List<OrgWideEmailAddress> oweas = [
+            SELECT Id FROM OrgWideEmailAddress WITH SYSTEM_MODE LIMIT 1
         ];
+        Id oweaId = oweas.isEmpty() ? null : oweas[0].Id;
 
-        if (candidates.isEmpty()) {
-            res.message = 'Candidate record not found.';
-            return res;
+        Map<Id, StagedSchedule> stagedByCandidateId = new Map<Id, StagedSchedule>();
+        Map<Id, List<Integer>> duplicateResultIndices = new Map<Id, List<Integer>>();
+
+        for (Integer i = 0; i < requests.size(); i++) {
+            ScheduleRequest req = requests[i];
+            ScheduleResult res = results[i];
+
+            if (req == null || req.candidateId == null || req.scheduledDateTime == null) {
+                res.message = 'Candidate Id and Scheduled Exam Date & Time are required.';
+                continue;
+            }
+
+            Candidate__c cand = candidateMap.get(req.candidateId);
+            if (cand == null) {
+                res.message = 'Candidate record not found.';
+                continue;
+            }
+            if (String.isBlank(cand.Candidate_Email__c)) {
+                res.message = 'Candidate email address is missing on this record.';
+                continue;
+            }
+            if (cand.Test_Status__c == 'Submitted' || cand.Test_Status__c == 'Evaluated') {
+                res.message = 'This candidate has already completed the exam.';
+                continue;
+            }
+
+            Decimal durationMinutes = (cand.Job_Description__r != null && cand.Job_Description__r.Exam_Duration_In_Minutes__c != null)
+                ? cand.Job_Description__r.Exam_Duration_In_Minutes__c
+                : (cand.Job_Description__r != null && cand.Job_Description__r.Technology__r != null
+                    ? cand.Job_Description__r.Technology__r.Duration__c
+                    : 0);
+            Integer examMinutes = durationMinutes != null ? Integer.valueOf(durationMinutes) : 0;
+            Datetime expiryTime = req.scheduledDateTime.addMinutes(examMinutes + 60);
+
+            Integer randomInt = Math.abs(Crypto.getRandomInteger());
+            String code = String.valueOf(Math.mod(randomInt, 1000000)).leftPad(6, '0');
+
+            Candidate__c updateRec = new Candidate__c(
+                Id = cand.Id,
+                Scheduled_Exam_Time__c = req.scheduledDateTime,
+                Link_Expiry_Time__c = expiryTime,
+                Verification_Code__c = code
+            );
+
+            StagedSchedule staged = new StagedSchedule();
+            staged.resultIndex = i;
+            staged.cand = cand;
+            staged.updateRecord = updateRec;
+            staged.examLink = buildCandidateExamUrl(siteCfg.Final_Exam_URL__c, cand.Candidate_Email__c);
+            staged.expiryTime = expiryTime;
+            staged.code = code;
+            staged.recruiterEmail = (cand.Job_Description__r != null && cand.Job_Description__r.Recruiter_Name__r != null)
+                ? cand.Job_Description__r.Recruiter_Name__r.Email
+                : null;
+
+            stagedByCandidateId.put(cand.Id, staged);
+            if (!duplicateResultIndices.containsKey(cand.Id)) {
+                duplicateResultIndices.put(cand.Id, new List<Integer>());
+            }
+            duplicateResultIndices.get(cand.Id).add(i);
         }
 
-        Candidate__c cand = candidates[0];
-        if (String.isBlank(cand.Candidate_Email__c)) {
-            res.message = 'Candidate email address is missing on this record.';
-            return res;
-        }
-        if (cand.Test_Status__c == 'Submitted' || cand.Test_Status__c == 'Evaluated') {
-            res.message = 'This candidate has already completed the exam.';
-            return res;
+        if (stagedByCandidateId.isEmpty()) {
+            return results;
         }
 
-        Decimal durationMinutes = (cand.Job_Description__r != null && cand.Job_Description__r.Exam_Duration_In_Minutes__c != null)
-            ? cand.Job_Description__r.Exam_Duration_In_Minutes__c
-            : (cand.Job_Description__r != null && cand.Job_Description__r.Technology__r != null
-                ? cand.Job_Description__r.Technology__r.Duration__c
-                : 0);
-        Integer examMinutes = durationMinutes != null ? Integer.valueOf(durationMinutes) : 0;
-        Datetime expiryTime = req.scheduledDateTime.addMinutes(examMinutes + 60);
-
-        Integer randomInt = Math.abs(Crypto.getRandomInteger());
-        String code = String.valueOf(Math.mod(randomInt, 1000000)).leftPad(6, '0');
-
-        cand.Scheduled_Exam_Time__c = req.scheduledDateTime;
-        cand.Link_Expiry_Time__c = expiryTime;
-        cand.Verification_Code__c = code;
-        
-        update as user cand;
-
-        String examLink = buildCandidateExamUrl(siteCfg.Final_Exam_URL__c, cand.Candidate_Email__c);
-        String recruiterEmail = (cand.Job_Description__r != null && cand.Job_Description__r.Recruiter_Name__r != null)
-            ? cand.Job_Description__r.Recruiter_Name__r.Email
-            : null;
-
-        try {
-            sendScheduledEmail(cand.Candidate_Email__c, recruiterEmail, examLink, code, req.scheduledDateTime, expiryTime);
-        } catch (Exception e) {
-            ErrorLogService.log('ScheduleCandidateExamAction', 'processRequest', e, req.candidateId);
-            res.message = 'Exam schedule saved, but failed to send email: ' + e.getMessage();
-            res.examLink = examLink;
-            res.expiryTime = expiryTime;
-            return res;
+        List<StagedSchedule> stagedList = stagedByCandidateId.values();
+        List<Candidate__c> updates = new List<Candidate__c>();
+        for (StagedSchedule item : stagedList) {
+            updates.add(item.updateRecord);
         }
 
-        res.success = true;
-        res.examLink = examLink;
-        res.expiryTime = expiryTime;
-        res.message = 'Exam scheduled and invitation email sent to ' + cand.Candidate_Email__c + '.';
-        return res;
+        List<Error_Log__c> errorLogs = new List<Error_Log__c>();
+        List<Messaging.SingleEmailMessage> emailsToSend = new List<Messaging.SingleEmailMessage>();
+        List<StagedSchedule> emailedItems = new List<StagedSchedule>();
+
+        Database.SaveResult[] saveResults = Database.update(updates, false, AccessLevel.USER_MODE);
+        for (Integer j = 0; j < saveResults.size(); j++) {
+            StagedSchedule item = stagedList[j];
+            Database.SaveResult sr = saveResults[j];
+            if (sr.isSuccess()) {
+                emailsToSend.add(buildScheduledEmail(
+                    item.cand.Candidate_Email__c,
+                    item.recruiterEmail,
+                    item.examLink,
+                    item.code,
+                    item.updateRecord.Scheduled_Exam_Time__c,
+                    item.expiryTime,
+                    oweaId
+                ));
+                emailedItems.add(item);
+            } else {
+                String dmlMsg = sr.getErrors().isEmpty()
+                    ? 'Failed to update candidate schedule.'
+                    : sr.getErrors()[0].getMessage();
+                for (Integer resIdx : duplicateResultIndices.get(item.cand.Id)) {
+                    results[resIdx].success = false;
+                    results[resIdx].message = dmlMsg;
+                }
+                errorLogs.add(ErrorLogService.buildMessageLog(
+                    'ScheduleCandidateExamAction', 'scheduleExam', 'DmlException', dmlMsg, String.valueOf(item.cand.Id), 'Apex'
+                ));
+            }
+        }
+
+        if (!emailsToSend.isEmpty()) {
+            try {
+                Messaging.SendEmailResult[] emailResults = Messaging.sendEmail(emailsToSend, false);
+                for (Integer j = 0; j < emailResults.size(); j++) {
+                    StagedSchedule item = emailedItems[j];
+                    Messaging.SendEmailResult er = emailResults[j];
+                    Boolean ok = er.isSuccess();
+                    String msg = ok
+                        ? 'Exam scheduled and invitation email sent to ' + item.cand.Candidate_Email__c + '.'
+                        : 'Exam schedule saved, but failed to send email: ' + (er.getErrors().isEmpty() ? 'Unknown error.' : er.getErrors()[0].getMessage());
+
+                    for (Integer resIdx : duplicateResultIndices.get(item.cand.Id)) {
+                        results[resIdx].success = ok;
+                        results[resIdx].examLink = item.examLink;
+                        results[resIdx].expiryTime = item.expiryTime;
+                        results[resIdx].message = msg;
+                    }
+                    if (!ok) {
+                        errorLogs.add(ErrorLogService.buildMessageLog(
+                            'ScheduleCandidateExamAction', 'scheduleExam', 'EmailException', msg, String.valueOf(item.cand.Id), 'Apex'
+                        ));
+                    }
+                }
+            } catch (Exception e) {
+                for (StagedSchedule item : emailedItems) {
+                    for (Integer resIdx : duplicateResultIndices.get(item.cand.Id)) {
+                        results[resIdx].success = false;
+                        results[resIdx].examLink = item.examLink;
+                        results[resIdx].expiryTime = item.expiryTime;
+                        results[resIdx].message = 'Exam schedule saved, but failed to send email: ' + e.getMessage();
+                    }
+                    Error_Log__c logEntry = ErrorLogService.buildLog(
+                        'ScheduleCandidateExamAction', 'scheduleExam', e, String.valueOf(item.cand.Id), 'Apex'
+                    );
+                    if (logEntry != null) {
+                        errorLogs.add(logEntry);
+                    }
+                }
+            }
+        }
+
+        if (!errorLogs.isEmpty()) {
+            ErrorLogService.logBatch(errorLogs);
+        }
+
+        return results;
     }
 
     @TestVisible
@@ -129,25 +249,22 @@ public with sharing class ScheduleCandidateExamAction {
         return baseFinalUrl + separator + 'email=' + EncodingUtil.urlEncode(candidateEmail, 'UTF-8');
     }
 
-    private static void sendScheduledEmail(
+    private static Messaging.SingleEmailMessage buildScheduledEmail(
         String canEmail,
         String recEmail,
         String examLink,
         String code,
         Datetime scheduledTime,
-        Datetime expiryTime
+        Datetime expiryTime,
+        Id oweaId
     ) {
         Messaging.SingleEmailMessage mail = new Messaging.SingleEmailMessage();
         mail.setToAddresses(new String[] { canEmail });
         if (String.isNotBlank(recEmail)) {
             mail.setCCAddresses(new String[] { recEmail });
         }
-
-        List<OrgWideEmailAddress> oweas = [
-            SELECT Id FROM OrgWideEmailAddress WITH SYSTEM_MODE  LIMIT 1
-        ];
-        if (!oweas.isEmpty()) {
-            mail.setOrgWideEmailAddressId(oweas[0].Id);
+        if (oweaId != null) {
+            mail.setOrgWideEmailAddressId(oweaId);
         }
 
         String scheduledFormatted = scheduledTime.format();

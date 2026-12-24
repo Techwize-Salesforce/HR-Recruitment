@@ -7,14 +7,14 @@ public with sharing class ProcessResumeController
     @AuraEnabled(cacheable=true)
     public static List<Technology__C> getTechnologyNames() 
     {
-        List<Technology__C> techList = [SELECT Id, Name FROM Technology__C WITH USER_MODE];
+        List<Technology__C> techList = [SELECT Id, Name FROM Technology__C WITH USER_MODE LIMIT 1000];
         return techList;
     }
     
     @AuraEnabled(cacheable=true)
     public static List<Job_Description__c> getJobDescriptions() 
     {
-        List<Job_Description__c> jdList = [SELECT Id, Name, Technology__c FROM Job_Description__c WITH USER_MODE];
+        List<Job_Description__c> jdList = [SELECT Id, Name, Technology__c FROM Job_Description__c WITH USER_MODE LIMIT 1000];
         System.debug(':: jdList :: ' + jdList);
         return jdList;
     }
@@ -226,7 +226,7 @@ public with sharing class ProcessResumeController
         return responseMap;
     }
     
-    private static String formatJobDescription(Job_Description__c jd) 
+    public static String formatJobDescription(Job_Description__c jd) 
     {
         List<String> jdParts = new List<String>();
         
