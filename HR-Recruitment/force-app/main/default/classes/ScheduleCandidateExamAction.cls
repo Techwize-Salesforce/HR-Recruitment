@@ -293,6 +293,6 @@ public with sharing class ScheduleCandidateExamAction {
             + 'Exam Link: ' + examLink + '\n\n'
             + 'Best regards,\nHR Team'
         );
-        Messaging.sendEmail(new Messaging.SingleEmailMessage[] { mail });
+        return mail;
     }
 }
