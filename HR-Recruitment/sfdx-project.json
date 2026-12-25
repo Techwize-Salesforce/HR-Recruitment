@@ -1,9 +1,9 @@
 {
   "packageDirectories": [
     {
-      "versionName": "ver 0.3",
-      "versionNumber": "0.3.0.NEXT",
-      "ancestorVersion": "0.2.0",
+      "versionName": "ver 0.4",
+      "versionNumber": "0.4.0.NEXT",
+      "ancestorVersion": "0.3.0",
       "path": "force-app",
       "default": true,
       "package": "Techwize HR360",
