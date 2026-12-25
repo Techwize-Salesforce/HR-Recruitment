@@ -12,6 +12,15 @@ public without sharing class ExamPlatformController {
     private static final String MSG_LINK_EXPIRED = 'Your exam link has expired. Please contact the recruiter.';
     private static final String MSG_UNEXPECTED = 'Something unexpected has happened. Please contact your recruiter.';
 
+    /**
+     * Returns the package namespace (or 'c' in unpackaged orgs) so Visualforce
+     * Lightning Out resolves ExamPlatformApp and examPlatform in subscriber orgs.
+     */
+    public String getComponentNamespace() {
+        String fullName = ExamPlatformController.class.getName();
+        return fullName.contains('.') ? fullName.substringBefore('.') : 'c';
+    }
+
     private static AuraHandledException buildAuraException(String message) {
         AuraHandledException ex = new AuraHandledException(message);
         ex.setMessage(message);

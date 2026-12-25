@@ -1,4 +1,4 @@
-<apex:page showHeader="false" sidebar="false" standardStylesheets="false" applyHtmlTag="true" applyBodyTag="true" docType="html-5.0">
+<apex:page controller="ExamPlatformController" showHeader="false" sidebar="false" standardStylesheets="false" applyHtmlTag="true" applyBodyTag="true" docType="html-5.0">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -16,9 +16,10 @@
         <apex:includeLightning />
         <div id="examPlatformContainer"></div>
         <script>
-            $Lightning.use('c:ExamPlatformApp', function() {
+            var ns = '{!JSENCODE(componentNamespace)}';
+            $Lightning.use(ns + ':ExamPlatformApp', function() {
                 $Lightning.createComponent(
-                    'c:examPlatform',
+                    ns + ':examPlatform',
                     {},
                     'examPlatformContainer',
                     function(cmp) {}
