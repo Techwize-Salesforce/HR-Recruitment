@@ -8,21 +8,20 @@ const TYPES = {
         steps: [
             ['Create or open an Experience Cloud (LWR) site', 'Go to Setup \u2192 Digital Experiences \u2192 All Sites and open Builder for the site hosting your exam.'],
             ['Enable public guest access', 'In Builder \u2192 Settings \u2192 General, check \u201cGuest users can see and interact with the site without logging in.\u201d'],
-            ['Add the examPlatform component to a public page', 'Create or open a page, set Page Access to Public, and drag the examPlatform component onto the page.'],
-            ['Add the page to navigation (or note its path)', 'Add the page to the navigation menu so the path (for example /exam) is auto-detected, or enter it below.'],
+            ['Add the examPlatform component to the Home page (Required)', 'Open the site\u2019s Home page in Builder, set Page Access to Public, and drag the examPlatform component onto the Home page. No extra page path is appended to the site URL.'],
             ['Publish and activate the site', 'Click Publish in Builder, then set the site Status to Active in Administration \u2192 Settings.'],
             ['Assign the Exam Platform Guest Access permission set', 'Open Settings \u2192 General \u2192 Guest User Profile \u2192 Assigned Users \u2192 Site Guest User \u2192 Permission Set Assignments and assign \u201cExam Platform Guest Access\u201d. Do not assign HR360 Admin Access to the guest user.'],
-            ['Select the site, verify the link, and save', 'Refresh the list above, select the site, confirm the Exam page path and preview URL open in an incognito window without login, then click Save configuration.']
+            ['Select the site, verify the link, and save', 'Refresh the list above, select the site, confirm the Final exam URL opens the exam directly in an incognito window without login, then click Save configuration.']
         ]
     },
     sf: {
         id: 'sf', name: 'Salesforce Site', lower: 'Salesforce', iconFile: 'salesforce.svg',
         steps: [
             ['Open Setup \u2192 Sites', 'Register a Salesforce Sites domain if your org has not done so yet, then create or open a site.'],
-            ['Enable the ExamPlatform Visualforce page', 'In Site Visualforce Pages, click Edit and add ExamPlatform (optionally set it as Active Site Home Page). The path is /ExamPlatform.'],
+            ['Set ExamPlatform as the Active Site Home Page (Required)', 'Edit the site and set Active Site Home Page to ExamPlatform (Techwize_HR360.ExamPlatform), and ensure ExamPlatform is listed in Site Visualforce Pages. This is required because the exam opens directly at the site URL without appending a page path.'],
             ['Assign the Exam Platform Guest Access permission set', 'Click Public Access Settings \u2192 Assigned Users \u2192 Site Guest User \u2192 Permission Set Assignments and assign \u201cExam Platform Guest Access\u201d. Do not assign HR360 Admin Access to the guest user.'],
             ['Activate the site', 'Confirm the site Status is Active (inactive sites do not appear in the list above).'],
-            ['Select the site, verify the link, and save', 'Refresh the list above, select the site, confirm the Final exam URL opens in an incognito window without login, then click Save configuration.']
+            ['Select the site, verify the link, and save', 'Refresh the list above, select the site, confirm the Final exam URL opens the exam directly in an incognito window without login, then click Save configuration.']
         ]
     }
 };
@@ -77,10 +76,6 @@ export default class Hr360SiteConfig extends LightningElement {
             const result = await getSites({ siteType: this._siteType });
             if (token === this._loadToken) {
                 this.sites = result || [];
-                const selected = this.sites.find((s) => s.id === this.siteId);
-                if (selected && !this.trimmedPath && selected.defaultPath) {
-                    this.fire({ path: selected.defaultPath });
-                }
             }
         } catch (e) {
             if (token === this._loadToken) {
@@ -141,7 +136,7 @@ export default class Hr360SiteConfig extends LightningElement {
             siteId: site.id,
             siteName: site.name,
             baseUrl: site.baseUrl,
-            path: site.defaultPath || ''
+            path: ''
         });
     }
     

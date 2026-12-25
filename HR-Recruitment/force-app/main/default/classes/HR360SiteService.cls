@@ -51,21 +51,12 @@ public with sharing class HR360SiteService {
     // Dynamic SOQL keeps the package installable in orgs where Experience Cloud is not enabled.
     private static List<SiteOption> getExperienceSites() {
         List<SiteOption> options = new List<SiteOption>();
-        Map<Id, SiteOption> byNetworkId = new Map<Id, SiteOption>();
         try {
             for (SObject n : Database.query('SELECT Id, Name FROM Network WHERE Status = \'Live\' ORDER BY Name')) {
                 Id netId = (Id) n.get('Id');
                 SiteOption o = buildExperienceSiteOption(netId, (String) n.get('Name'), System.Network.getLoginUrl(netId));
+                o.defaultPath = '';
                 options.add(o);
-                byNetworkId.put(netId, o);
-            }
-            if (!byNetworkId.isEmpty()) {
-                populateExperienceDefaultPaths(byNetworkId);
-                for (SiteOption o : options) {
-                    if (String.isBlank(o.defaultPath)) {
-                        o.defaultPath = '/ExamPlatform';
-                    }
-                }
             }
         } catch (QueryException e) {
             // Experience Cloud is not enabled in this org: no sites to list.
@@ -128,15 +119,7 @@ public with sharing class HR360SiteService {
             domains.put(ds.SiteId, ds.Domain.Domain);
         }
 
-        List<ApexPage> pages = [
-            SELECT Name
-            FROM ApexPage with user_mode
-            ORDER BY IsAvailableInTouch DESC, Name ASC
-            LIMIT 1 
-        ];
-        String defaultPath = Page.ExamPlatform.getUrl()
-            .replaceFirst('(?i)^/apex/', '/');
-        return buildSalesforceSiteOptions(sites.values(), domains, defaultPath);
+        return buildSalesforceSiteOptions(sites.values(), domains, '');
 
     }
 

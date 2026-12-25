@@ -179,25 +179,24 @@ public with sharing class HR360SetupController {
 }
 
     private static void saveSite(String siteType, String siteId, String path, Datetime now, String savedBy) {
-        String examPath = path != null ? path.trim() : null;
         if (!HR360SiteService.isValidType(siteType)) {
             fail('Choose a site type.');
         }
-        if (!HR360SiteService.isValidPath(examPath)) {
-            fail('Enter an exam page path that starts with "/".');
+        if (String.isBlank(siteId)) {
+            fail('Select an active site.');
         }
         HR360SiteService.SiteOption site = HR360SiteService.findSite(siteType, siteId);
         if (site == null || String.isBlank(site.baseUrl)) {
             fail('The selected site is not active or could not be found. Pick an active site.');
         }
 
-        String finalUrl = HR360SiteService.buildUrl(site.baseUrl, examPath);
+        String finalUrl = HR360SiteService.buildUrl(site.baseUrl, '');
         Exam_Site_Config__c siteCfg = Exam_Site_Config__c.getOrgDefaults();
         siteCfg.Site_Type__c = siteType;
         siteCfg.Site_Id__c = site.id;
         siteCfg.Site_Name__c = site.name;
         siteCfg.Site_Base_URL__c = site.baseUrl;
-        siteCfg.Exam_Page_Path__c = examPath;
+        siteCfg.Exam_Page_Path__c = '';
         siteCfg.Final_Exam_URL__c = finalUrl;
         siteCfg.Is_Configured__c = true;
         siteCfg.Last_Saved_By__c = savedBy;
