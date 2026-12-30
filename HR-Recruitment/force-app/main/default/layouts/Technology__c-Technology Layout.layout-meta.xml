@@ -60,6 +60,14 @@
         <fields>Number_Of_Questions__c</fields>
     </miniLayout>
     <relatedLists>
+        <fields>NAME</fields>
+        <fields>Recruiter_Name__c</fields>
+        <fields>Min_Experience__c</fields>
+        <fields>Max_Experience__c</fields>
+        <fields>Exam_Duration_In_Minutes__c</fields>
+        <relatedList>Job_Description__c.Technology__c</relatedList>
+    </relatedLists>
+    <relatedLists>
         <fields>TASK.SUBJECT</fields>
         <fields>TASK.WHO_NAME</fields>
         <fields>ACTIVITY.TASK</fields>

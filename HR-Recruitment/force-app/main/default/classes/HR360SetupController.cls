@@ -24,6 +24,7 @@ public with sharing class HR360SetupController {
         public String siteType;
         public String siteId;
         public String path;
+        
     }
 
     private static void fail(String message) {
@@ -48,7 +49,8 @@ public with sharing class HR360SetupController {
         AI_Config__c ai = getConfiguredAi();
         Datetime latest = null;
         if (ai != null) {
-            state.provider = String.isNotBlank(ai.Provider__c) ? ai.Provider__c : ai.Name;
+            String rawProvider = String.isNotBlank(ai.Provider__c) ? ai.Provider__c : ai.Name;
+            state.provider = String.isNotBlank(rawProvider) ? rawProvider.trim().toLowerCase() : null;
             state.keySaved = String.isNotBlank(ai.API_Key__c);
             state.aiConfigured = true;
             latest = ai.Last_Saved_On__c;
@@ -105,6 +107,7 @@ public with sharing class HR360SetupController {
         try {
             req = (SaveRequest) JSON.deserialize(requestJson, SaveRequest.class);
         } catch (JSONException e) {
+            ErrorLogService.log('HR360SetupController', 'saveConfig', e);
             fail('Invalid configuration request.');
         }
         if (req == null) {
@@ -162,9 +165,12 @@ public with sharing class HR360SetupController {
     }
 
     try {
-        if (isNew) { insert ai; } else { update ai; }
-        if (!others.isEmpty()) { update others; }
+        // if (isNew) { insert ai; } else { update ai; }
+        // if (!others.isEmpty()) { update others; }
+        if (isNew) { insert as user ai; } else { update as user ai; }
+        if (!others.isEmpty()) { update as user others; }
     } catch (DmlException e) {
+        ErrorLogService.log('HR360SetupController', 'saveAi', e);
         if (isNew && e.getDmlType(0) == StatusCode.DUPLICATE_VALUE) {
             fail('This provider was just configured by someone else. Please reload and try again.');
         }
@@ -173,29 +179,34 @@ public with sharing class HR360SetupController {
 }
 
     private static void saveSite(String siteType, String siteId, String path, Datetime now, String savedBy) {
-        String examPath = path != null ? path.trim() : null;
         if (!HR360SiteService.isValidType(siteType)) {
             fail('Choose a site type.');
         }
-        if (!HR360SiteService.isValidPath(examPath)) {
-            fail('Enter an exam page path that starts with "/".');
+        if (String.isBlank(siteId)) {
+            fail('Select an active site.');
         }
         HR360SiteService.SiteOption site = HR360SiteService.findSite(siteType, siteId);
         if (site == null || String.isBlank(site.baseUrl)) {
             fail('The selected site is not active or could not be found. Pick an active site.');
         }
 
-        String finalUrl = HR360SiteService.buildUrl(site.baseUrl, examPath);
+        String finalUrl = HR360SiteService.buildUrl(site.baseUrl, '');
         Exam_Site_Config__c siteCfg = Exam_Site_Config__c.getOrgDefaults();
         siteCfg.Site_Type__c = siteType;
         siteCfg.Site_Id__c = site.id;
         siteCfg.Site_Name__c = site.name;
         siteCfg.Site_Base_URL__c = site.baseUrl;
-        siteCfg.Exam_Page_Path__c = examPath;
+        siteCfg.Exam_Page_Path__c = '';
         siteCfg.Final_Exam_URL__c = finalUrl;
         siteCfg.Is_Configured__c = true;
         siteCfg.Last_Saved_By__c = savedBy;
         siteCfg.Last_Saved_On__c = now;
-        upsert siteCfg;
+        //upsert siteCfg;
+          try {
+            upsert as user siteCfg;
+        } catch (DmlException e) {
+            ErrorLogService.log('HR360SetupController', 'saveSite', e);
+            fail('Could not save site configuration: ' + e.getDmlMessage(0));
+        }
     }
 }

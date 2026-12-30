@@ -9,6 +9,7 @@ public without sharing class LLMQuestionUtil
             SELECT Id, Name, Provider__c, Model__c, API_Key__c, API_Version__c, Is_Configured__c
             FROM AI_Config__c
             WHERE Is_Configured__c = true AND API_Key__c != null
+            WITH USER_MODE
             LIMIT 1
         ];
         if (cfg.isEmpty())
@@ -116,6 +117,7 @@ public without sharing class LLMQuestionUtil
         }
         catch (Exception e)
         {
+            ErrorLogService.log('LLMQuestionUtil', 'parseQuestions', e);
             throw new AuraHandledException('The AI returned an unreadable response. Please try again.');
         }
 

@@ -39,7 +39,8 @@
                     <ol class="slds-list_ordered slds-var-p-left_small">
                         <template for:each={steps} for:item="s">
                             <li key={s.n} class="slds-var-m-bottom_small">
-                                <p class="step-title">{s.title}</p>
+                                <p class="step-title">{s.title}<span class="step-red">{s.warning}</span></p>
+                                <!-- <p class="step-title">{s.title}</p> -->
                                 <p class="sub-text slds-text-color_weak">{s.body}</p>
                                 <template lwc:if={s.hasLink}>
                                     <p class="slds-var-m-top_xx-small">

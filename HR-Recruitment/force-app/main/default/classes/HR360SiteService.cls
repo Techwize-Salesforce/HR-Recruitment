@@ -41,7 +41,7 @@ public with sharing class HR360SiteService {
 
     public static SiteOption findSite(String siteType, String siteId) {
         for (SiteOption s : getActiveSites(siteType)) {
-            if (s.id == siteId) {
+            if (s.id == siteId) { 
                 return s;
             }
         }
@@ -51,16 +51,12 @@ public with sharing class HR360SiteService {
     // Dynamic SOQL keeps the package installable in orgs where Experience Cloud is not enabled.
     private static List<SiteOption> getExperienceSites() {
         List<SiteOption> options = new List<SiteOption>();
-        Map<Id, SiteOption> byNetworkId = new Map<Id, SiteOption>();
         try {
             for (SObject n : Database.query('SELECT Id, Name FROM Network WHERE Status = \'Live\' ORDER BY Name')) {
                 Id netId = (Id) n.get('Id');
                 SiteOption o = buildExperienceSiteOption(netId, (String) n.get('Name'), System.Network.getLoginUrl(netId));
+                o.defaultPath = '';
                 options.add(o);
-                byNetworkId.put(netId, o);
-            }
-            if (!byNetworkId.isEmpty()) {
-                populateExperienceDefaultPaths(byNetworkId);
             }
         } catch (QueryException e) {
             // Experience Cloud is not enabled in this org: no sites to list.
@@ -112,25 +108,19 @@ public with sharing class HR360SiteService {
         Map<Id, Site> sites = new Map<Id, Site>([
             SELECT Id, MasterLabel, UrlPathPrefix
             FROM Site
-            WHERE Status = 'Active' AND SiteType = 'Visualforce'
-            ORDER BY MasterLabel
+            WHERE Status = 'Active' AND SiteType = 'Visualforce' WITH User_Mode
+            ORDER BY MasterLabel 
         ]);
         if (sites.isEmpty()) {
             return new List<SiteOption>();
         }
         Map<Id, String> domains = new Map<Id, String>();
-        for (DomainSite ds : [SELECT SiteId, Domain.Domain FROM DomainSite WHERE SiteId IN :sites.keySet()]) {
+        for (DomainSite ds : [SELECT SiteId, Domain.Domain FROM DomainSite WHERE SiteId IN :sites.keySet() with user_mode]) {
             domains.put(ds.SiteId, ds.Domain.Domain);
         }
 
-        List<ApexPage> pages = [
-            SELECT Name
-            FROM ApexPage
-            ORDER BY IsAvailableInTouch DESC, Name ASC
-            LIMIT 1
-        ];
-        String defaultPath = pages.isEmpty() ? null : '/' + pages[0].Name;
-        return buildSalesforceSiteOptions(sites.values(), domains, defaultPath);
+        return buildSalesforceSiteOptions(sites.values(), domains, '');
+
     }
 
     @TestVisible

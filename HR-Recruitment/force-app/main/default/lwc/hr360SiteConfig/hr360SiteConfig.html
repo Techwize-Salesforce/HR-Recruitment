@@ -96,36 +96,19 @@
             </lightning-accordion>
         </div>
 
-        <!-- Exam Page Path + URL Preview -->
-        <div class="slds-grid slds-wrap slds-gutters">
-            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-var-m-bottom_small">
-                <lightning-input
-                    type="text"
-                    label="Exam page path"
-                    value={path}
-                    placeholder="/page-path"
-                    pattern="/\S+"
-                    message-when-pattern-mismatch="Enter a path that starts with '/', with no spaces."
-                    field-level-help="Auto-populated when you select a site. You can also adjust it if needed."
-                    required
-                    onchange={handlePath}>
-                </lightning-input>
+        <!-- Exam Page URL Preview -->
+        <div class="slds-box slds-theme_shade">
+            <div class="slds-grid slds-grid_vertical-align-center">
+                <span class="slds-text-title_caps slds-text-color_weak">Final exam URL preview</span>
+                <lightning-helptext content="This link will be sent to candidates to open the timed exam." class="slds-var-m-left_xx-small"></lightning-helptext>
             </div>
-            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-var-m-bottom_small">
-                <div class="slds-box slds-theme_shade">
-                    <div class="slds-grid slds-grid_vertical-align-center">
-                        <span class="slds-text-title_caps slds-text-color_weak">Final exam URL preview</span>
-                        <lightning-helptext content="This link will be sent to candidates to open the timed exam." class="slds-var-m-left_xx-small"></lightning-helptext>
-                    </div>
-                    <div class="slds-box slds-box_x-small slds-theme_default slds-var-m-vertical_x-small slds-text-font_monospace sub-text url-wrap">
-                        {urlText}
-                    </div>
-                    <div class="slds-grid slds-wrap">
-                        <lightning-button label={copyText} icon-name="utility:copy" onclick={handleCopy} disabled={noUrl}></lightning-button>
-                        <lightning-button class="slds-var-m-left_x-small" label="Open in new tab" icon-name="utility:new_window" icon-position="right" onclick={handleOpen} disabled={noUrl}></lightning-button>
-                    </div>
-                </div>
+            <div class="slds-box slds-box_x-small slds-theme_default slds-var-m-vertical_x-small slds-text-font_monospace sub-text url-wrap">
+                {urlText}
             </div>
-        </div>
-    </div>
+            <div class="slds-grid slds-wrap">
+                <lightning-button label={copyText} icon-name="utility:copy" onclick={handleCopy} disabled={noUrl}></lightning-button>
+                <lightning-button class="slds-var-m-left_x-small" label="Open in new tab" icon-name="utility:new_window" icon-position="right" onclick={handleOpen} disabled={noUrl}></lightning-button>
+            </div>
+         </div>
+       </div>
 </template>

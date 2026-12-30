@@ -72,6 +72,7 @@ public without sharing class GeminiQuestionService
         }
         catch (Exception e)
         {
+            ErrorLogService.log('GeminiQuestionService', 'generateJson', e);
             throw new AuraHandledException('Could not reach Gemini: ' + e.getMessage());
         }
 

@@ -7,10 +7,19 @@
  */
 public without sharing class ExamPlatformController {
 
-    private static final String MSG_INVALID_CREDENTIALS = 'Invalid email or verification code. Please check and try again.';
+    private static final String MSG_INVALID_VERIFICATION = 'Invalid email or verification code. Please check and try again.';
     private static final String MSG_ALREADY_ATTEMPTED = 'You have already attempted this exam before.';
     private static final String MSG_LINK_EXPIRED = 'Your exam link has expired. Please contact the recruiter.';
     private static final String MSG_UNEXPECTED = 'Something unexpected has happened. Please contact your recruiter.';
+
+    /**
+     * Returns the package namespace (or 'c' in unpackaged orgs) so Visualforce
+     * Lightning Out resolves ExamPlatformApp and examPlatform in subscriber orgs.
+     */
+    public String getComponentNamespace() {
+        String fullName = ExamPlatformController.class.getName();
+        return fullName.contains('.') ? fullName.substringBefore('.') : 'c';
+    }
 
     private static AuraHandledException buildAuraException(String message) {
         AuraHandledException ex = new AuraHandledException(message);
@@ -90,12 +99,12 @@ public without sharing class ExamPlatformController {
     @AuraEnabled
     public static ExamDetailsWrapper getExamDetails(String email, String verificationCode) {
         if (String.isBlank(email) || String.isBlank(verificationCode)) {
-            throw buildAuraException(MSG_INVALID_CREDENTIALS);
+            throw buildAuraException(MSG_INVALID_VERIFICATION);
         }
 
         Candidate__c candidate = findVerifiedCandidate(email.trim(), verificationCode.trim(), true);
         if (candidate == null) {
-            throw buildAuraException(MSG_INVALID_CREDENTIALS);
+            throw buildAuraException(MSG_INVALID_VERIFICATION);
         }
 
         Decimal durationMinutes = (candidate.Job_Description__r != null && candidate.Job_Description__r.Exam_Duration_In_Minutes__c != null)
@@ -150,18 +159,19 @@ public without sharing class ExamPlatformController {
     @AuraEnabled
     public static void submitExamAnswers(String email, String verificationCode, String answersJson) {
         if (String.isBlank(email) || String.isBlank(verificationCode) || String.isBlank(answersJson)) {
-            throw buildAuraException(MSG_INVALID_CREDENTIALS);
+            throw buildAuraException(MSG_INVALID_VERIFICATION);
         }
 
         Candidate__c candidate = findVerifiedCandidate(email.trim(), verificationCode.trim(), true);
         if (candidate == null) {
-            throw buildAuraException(MSG_INVALID_CREDENTIALS);
+            throw buildAuraException(MSG_INVALID_VERIFICATION);
         }
 
         List<AnswerInput> submittedAnswers;
         try {
             submittedAnswers = (List<AnswerInput>) JSON.deserialize(answersJson, List<AnswerInput>.class);
         } catch (JSONException e) {
+            ErrorLogService.log('ExamPlatformController', 'submitExamAnswers', e, candidate.Id);
             throw buildAuraException('Invalid answer payload.');
         }
 
@@ -291,6 +301,7 @@ public without sharing class ExamPlatformController {
             mail.setHtmlBody(emailBody);
             Messaging.sendEmail(new Messaging.SingleEmailMessage[] { mail });
         } catch (Exception e) {
+            ErrorLogService.log('ExamPlatformController', 'sendEmailToRecruiter', e, candidate != null ? candidate.Id : null);
             System.debug('Error sending email: ' + e.getMessage());
         }
     }

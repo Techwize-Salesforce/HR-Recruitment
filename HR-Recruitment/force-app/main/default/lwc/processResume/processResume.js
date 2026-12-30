@@ -1,4 +1,5 @@
 import { LightningElement, track, wire } from 'lwc';
+import { NavigationMixin } from 'lightning/navigation';
 import { loadScript } from 'lightning/platformResourceLoader';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import createCandidateWithFile from '@salesforce/apex/ProcessResumeController.createCandidateWithFile';
@@ -10,7 +11,7 @@ import MAMMOTH_LIB from '@salesforce/resourceUrl/mammoth';
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024; // must match MAX_FILE_BYTES in ProcessResumeController
 
-export default class ProcessResume extends LightningElement {
+export default class ProcessResume extends NavigationMixin(LightningElement) {
     @track isLoading = false;
     @track technologyOptions = [];
     @track filteredJdOptions = [];
@@ -22,6 +23,9 @@ export default class ProcessResume extends LightningElement {
 
     libsLoaded = false;
     libsError = '';
+    selectedFile = null;
+    selectedFileName = '';
+    isConsentAccepted = false;
 
     @wire(getJobDescriptions)
     wiredJDs({ error, data }) {
@@ -87,6 +91,10 @@ export default class ProcessResume extends LightningElement {
         return !this.libsLoaded || this.isLoading;
     }
 
+    get isUploadDisabled() {
+        return !this.libsLoaded || this.isLoading || !this.isConsentAccepted || !this.selectedFile;
+    }
+
     // ---- Existing UI handlers ----
 
     // Handle change event
@@ -112,31 +120,64 @@ export default class ProcessResume extends LightningElement {
         this.selectedJd = event.detail.value;
     }
 
-    // Choose File -> extract text in the browser -> Create candidate + Generate Questions (one Apex call)
-    async handleResumeFileChange(event) {
+    handleClose() {
+        this[NavigationMixin.Navigate]({
+            type: 'standard__objectPage',
+            attributes: {
+                objectApiName: 'Techwize_HR360__Candidate__c',
+                actionName: 'list'
+            },
+            state: {
+                filterName: 'Recent'
+            }
+        });
+    }
+
+    // Store selected file; actual upload & processing runs on clicking the Upload button
+    handleResumeFileChange(event) {
         const input = event.target;
         const file = input.files?.[0];
         if (!file) {
-            return;
-        }
-
-        // Validate selections before processing the file
-        if (!this.selectedTechnology || this.selectedTechnology === 'None') {
-            this.showToast('Required Field Missing', 'Please select a Technology Name before uploading the file.', 'error');
-            this.resetFileInput(input);
-            return;
-        }
-        if (!this.selectedJd || this.selectedJd === 'None') {
-            this.showToast('Required Field Missing', 'Please select a Job Description before uploading the file.', 'error');
-            this.resetFileInput(input);
+            this.selectedFile = null;
+            this.selectedFileName = '';
             return;
         }
         if (file.size > MAX_FILE_BYTES) {
             this.showToast('Error', 'Resume is too large. Please upload a file smaller than 2 MB.', 'error');
+            this.selectedFile = null;
+            this.selectedFileName = '';
             this.resetFileInput(input);
             return;
         }
+        this.selectedFile = file;
+        this.selectedFileName = file.name;
+    }
 
+    handleConsentChange(event) {
+        this.isConsentAccepted = event.target.checked;
+    }
+
+    // Upload button -> validate consent & selections -> extract text -> Create candidate + Generate Questions
+    async handleUpload() {
+        if (!this.isConsentAccepted) {
+            this.showToast('Consent Required', 'Please agree to share the resume and data with LLM models before uploading.', 'error');
+            return;
+        }
+        if (!this.selectedTechnology || this.selectedTechnology === 'None') {
+            this.showToast('Required Field Missing', 'Please select a Technology Name before uploading the file.', 'error');
+            return;
+        }
+        if (!this.selectedJd || this.selectedJd === 'None') {
+            this.showToast('Required Field Missing', 'Please select a Job Description before uploading the file.', 'error');
+            return;
+        }
+        if (!this.selectedFile) {
+            this.showToast('Required Field Missing', 'Please choose a resume file before uploading.', 'error');
+            return;
+        }
+
+        const file = this.selectedFile;
+        const fileInput = this.template.querySelector('lightning-input[type="file"]');
         this.isLoading = true;
 
         try {
@@ -161,6 +202,13 @@ export default class ProcessResume extends LightningElement {
                 this.enableEmail = false;
                 this.candidateId = result.candidateId;
                 this.showToast('Success', 'Resume uploaded and questions saved successfully!', 'success');
+                this[NavigationMixin.Navigate]({
+                    type: 'standard__recordPage',
+                    attributes: {
+                        recordId: result.candidateId,
+                        actionName: 'view'
+                    }
+                });
             }
         } catch (error) {
             console.error('Error:', error);
@@ -176,7 +224,11 @@ export default class ProcessResume extends LightningElement {
             );
         } finally {
             this.isLoading = false;
-            this.resetFileInput(input); // lets HR pick the same file again
+            this.selectedFile = null;
+            this.selectedFileName = '';
+            if (fileInput) {
+                this.resetFileInput(fileInput);
+            }
         }
     }
 

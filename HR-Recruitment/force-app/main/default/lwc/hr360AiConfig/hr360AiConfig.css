@@ -62,3 +62,7 @@
     object-fit: contain;
     flex: none;
 }
+
+.step-red {
+    color: #ba0517;
+}

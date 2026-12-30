@@ -60,6 +60,16 @@
                         </c-hr360-ai-config>
                     </div>
                     <div class={sitePanelClass} role="tabpanel">
+                        <template lwc:if={showSiteChangeWarning}>
+                            <div class="slds-var-p-horizontal_medium slds-var-p-top_medium">
+                                <div class="slds-notify slds-notify_alert slds-alert_warning" role="alert">
+                                    <lightning-icon icon-name="utility:warning" size="x-small" alternative-text="Warning" class="slds-var-m-right_x-small"></lightning-icon>
+                                    <h2>
+                                        <strong>Note:</strong> Existing exams will continue to work on the previously configured site ({server.finalUrl}). Upcoming exams will use the newly configured site once saved.
+                                    </h2>
+                                </div>
+                            </div>
+                        </template>
                         <c-hr360-site-config
                             site-type={site.siteType}
                             site-id={site.siteId}
@@ -97,8 +107,7 @@
                                 {incompleteMessage}
                             </span>
                         </template>
-                        <lightning-button label="Cancel" onclick={handleCancel} disabled={cancelDisabled}></lightning-button>
-                        <lightning-button class="slds-var-m-left_x-small" variant="brand" label="Save configuration" onclick={handleSave} disabled={saveDisabled}></lightning-button>
+                        <lightning-button variant="brand" label="Save configuration" onclick={handleSave} disabled={saveDisabled}></lightning-button>
                     </div>
                 </div>
             </lightning-card>

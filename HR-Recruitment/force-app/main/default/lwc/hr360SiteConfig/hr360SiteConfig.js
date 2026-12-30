@@ -6,22 +6,22 @@ const TYPES = {
     exp: {
         id: 'exp', name: 'Experience Cloud site', lower: 'Experience Cloud', iconFile: 'experiencecloud.svg',
         steps: [
-            ['Create or pick a site', 'In Digital Experiences, open All Sites and choose the site for candidates.'],
-            ['Add the HR360 exam component to a page', 'Use Experience Builder and drag the exam component onto a new page.'],
-            ['Add the page to site navigation', 'Include the exam page in the site navigation menu so it is auto-detected here.'],
-            ['Publish the site', 'Changes are not visible to candidates until you publish.'],
-            ['Grant guest user access', 'Give the guest profile access to the HR360 Apex classes and objects.'],
-            ['Activate the site', 'Confirm the site status is Active.']
+            ['Create or open an Experience Cloud (LWR) site', 'Go to Setup \u2192 Digital Experiences \u2192 All Sites and open Builder for the site hosting your exam.'],
+            ['Enable public guest access', 'In Builder \u2192 Settings \u2192 General, check \u201cGuest users can see and interact with the site without logging in.\u201d'],
+            ['Add the examPlatform component to the Home page (Required)', 'Open the site\u2019s Home page in Builder, set Page Access to Public, and drag the examPlatform component onto the Home page. No extra page path is appended to the site URL.'],
+            ['Publish and activate the site', 'Click Publish in Builder, then set the site Status to Active in Administration \u2192 Settings.'],
+            ['Assign the Exam Platform Guest Access permission set', 'Open Settings \u2192 General \u2192 Guest User Profile \u2192 Assigned Users \u2192 Site Guest User \u2192 Permission Set Assignments and assign \u201cExam Platform Guest Access\u201d. Do not assign HR360 Admin Access to the guest user.'],
+            ['Select the site, verify the link, and save', 'Refresh the list above, select the site, confirm the Final exam URL opens the exam directly in an incognito window without login, then click Save configuration.']
         ]
     },
     sf: {
         id: 'sf', name: 'Salesforce Site', lower: 'Salesforce', iconFile: 'salesforce.svg',
         steps: [
-            ['Open Setup \u2192 Sites', 'Register a domain if your org has not done so yet.'],
-            ['Create the site', 'Pick a name and set the active site home page.'],
-            ['Assign the exam page', 'Enable the HR360 exam Visualforce page on the site so it is auto-detected here.'],
-            ['Grant guest user access', 'Give the guest profile access to the HR360 Apex classes and objects.'],
-            ['Activate the site', 'Confirm the site status is Active.']
+            ['Open Setup \u2192 Sites', 'Register a Salesforce Sites domain if your org has not done so yet, then create or open a site.'],
+            ['Set ExamPlatform as the Active Site Home Page (Required)', 'Edit the site and set Active Site Home Page to ExamPlatform (Techwize_HR360.ExamPlatform), and ensure ExamPlatform is listed in Site Visualforce Pages. This is required because the exam opens directly at the site URL without appending a page path.'],
+            ['Assign the Exam Platform Guest Access permission set', 'Click Public Access Settings \u2192 Assigned Users \u2192 Site Guest User \u2192 Permission Set Assignments and assign \u201cExam Platform Guest Access\u201d. Do not assign HR360 Admin Access to the guest user.'],
+            ['Activate the site', 'Confirm the site Status is Active (inactive sites do not appear in the list above).'],
+            ['Select the site, verify the link, and save', 'Refresh the list above, select the site, confirm the Final exam URL opens the exam directly in an incognito window without login, then click Save configuration.']
         ]
     }
 };
@@ -76,10 +76,6 @@ export default class Hr360SiteConfig extends LightningElement {
             const result = await getSites({ siteType: this._siteType });
             if (token === this._loadToken) {
                 this.sites = result || [];
-                const selected = this.sites.find((s) => s.id === this.siteId);
-                if (selected && !this.trimmedPath && selected.defaultPath) {
-                    this.fire({ path: selected.defaultPath });
-                }
             }
         } catch (e) {
             if (token === this._loadToken) {
@@ -140,12 +136,10 @@ export default class Hr360SiteConfig extends LightningElement {
             siteId: site.id,
             siteName: site.name,
             baseUrl: site.baseUrl,
-            path: site.defaultPath || ''
+            path: ''
         });
     }
-    handlePath(event) {
-        this.fire({ path: event.detail.value });
-    }
+    
     openGuide() { this.activeGuideSections = ['guide']; }
     handleRefresh() { this.loadSites(); }
 
