@@ -1,0 +1,255 @@
+import { LightningElement } from 'lwc';
+import { ShowToastEvent } from 'lightning/platformShowToastEvent';
+import getSetup from '@salesforce/apex/HR360SetupController.getSetup';
+import saveAiConfig from '@salesforce/apex/HR360SetupController.saveAiConfig';
+import saveSiteConfig from '@salesforce/apex/HR360SetupController.saveSiteConfig';
+
+const MIN_KEY_LENGTH = 10;
+
+function reduceError(error) {
+    if (!error) return 'Unknown error.';
+    if (Array.isArray(error.body)) return error.body.map((e) => e.message).join(', ');
+    if (error.body && typeof error.body.message === 'string') return error.body.message;
+    return error.message || 'Unknown error.';
+}
+
+export default class Hr360Setup extends LightningElement {
+    view = 'loading'; // loading | main | error
+    errorMessage = '';
+    saveError = '';
+    tab = 'ai';
+
+    server = {};
+    ai = { provider: 'claude', apiKey: '' };
+    site = { siteType: 'exp', siteId: '', siteName: '', baseUrl: '', path: '' };
+    replacingKey = false;
+
+    aiDirty = false;
+    siteDirty = false;
+    saving = false;
+
+    connectedCallback() {
+        this.load();
+    }
+
+    async load() {
+        this.view = 'loading';
+        try {
+            this.applyServer(await getSetup());
+        } catch (e) {
+            this.errorMessage = reduceError(e);
+            this.view = 'error';
+        }
+    }
+
+    normalizeProvider(value) {
+        return (value || '').trim().toLowerCase();
+    }
+
+    resetAiFromServer(state) {
+        this.ai = { provider: this.normalizeProvider(state.provider) || 'claude', apiKey: '' };
+        this.replacingKey = false;
+        this.aiDirty = false;
+    }
+
+    resetSiteFromServer(state) {
+        this.site = {
+            siteType: state.siteType || 'exp',
+            siteId: state.siteId || '',
+            siteName: state.siteName || '',
+            baseUrl: state.baseUrl || '',
+            path: state.path || ''
+        };
+        this.siteDirty = false;
+    }
+
+    applyServer(state) {
+        const normalized = {
+            ...state,
+            provider: this.normalizeProvider(state.provider) || null
+        };
+        this.server = normalized;
+        this.resetAiFromServer(normalized);
+        this.resetSiteFromServer(normalized);
+        this.view = 'main';
+    }
+
+    // ---------- view flags ----------
+    get isLoading() { return this.view === 'loading'; }
+    get isMain() { return this.view === 'main'; }
+    get isError() { return this.view === 'error'; }
+
+    // ---------- derived state ----------
+    get dirty() { return this.aiDirty || this.siteDirty; }
+    get keySaved() { return !!this.server.keySaved && this.server.provider === this.ai.provider; }
+    get showSavedKey() { return this.keySaved && !this.replacingKey; }
+    get aiDone() { return this.showSavedKey || this.ai.apiKey.trim().length >= MIN_KEY_LENGTH; }
+    get trimmedPath() { return (this.site.path || '').trim(); }
+    get siteDone() { return !!this.site.siteId && !!this.site.baseUrl; }
+    get currentTabIncomplete() { return this.isAiTab ? !this.aiDone : !this.siteDone; }
+    get incompleteMessage() {
+        return this.isAiTab
+            ? 'Complete the required AI fields to enable Save.'
+            : 'Complete the required Exam Site fields to enable Save.';
+    }
+    get finalUrl() {
+        if (!this.site.siteId || !this.site.baseUrl) return '';
+        return this.site.baseUrl.replace(/\/$/, '');
+    }
+    get saveDisabled() {
+        if (this.saving) return true;
+        return this.isAiTab ? (!this.aiDone || !this.aiDirty) : (!this.siteDone || !this.siteDirty);
+    }
+    get ready() { return this.aiDone && this.siteDone && !!this.server.isConfigured && !this.dirty; }
+    get showSiteChangeWarning() { return this.isSiteTab && !!this.server.siteConfigured && this.siteDirty; }
+
+    get overallLabel() { return this.ready ? 'Ready' : 'Setup incomplete'; }
+    get overallBadgeClass() { return this.ready ? 'slds-theme_success' : 'slds-theme_warning'; }
+    get lastSavedText() {
+        if (!this.server.lastSavedOn) return 'Not saved yet';
+        const d = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+            .format(new Date(this.server.lastSavedOn));
+        return 'Last saved ' + d + (this.server.lastSavedBy ? ' by ' + this.server.lastSavedBy : '');
+    }
+
+    // ---------- tab badges ----------
+    get aiKind() {
+        if (this.aiDone && this.server.aiConfigured && !this.aiDirty) return 'ok';
+        return this.aiDone ? 'warn' : 'no';
+    }
+    get siteKind() {
+        if (this.siteDone && this.server.siteConfigured && !this.siteDirty) return 'ok';
+        return this.siteDone ? 'warn' : 'no';
+    }
+    static badge(kind) {
+        return {
+            ok: ['slds-theme_success', 'Configured'],
+            warn: ['slds-theme_warning', 'Unsaved'],
+            no: ['', 'Not configured']
+        }[kind];
+    }
+    get aiBadgeClass() { return Hr360Setup.badge(this.aiKind)[0]; }
+    get aiBadgeText() { return Hr360Setup.badge(this.aiKind)[1]; }
+    get siteBadgeClass() { return Hr360Setup.badge(this.siteKind)[0]; }
+    get siteBadgeText() { return Hr360Setup.badge(this.siteKind)[1]; }
+
+    // ---------- tabs ----------
+    get isAiTab() { return this.tab === 'ai'; }
+    get isSiteTab() { return this.tab === 'site'; }
+    get aiTabClass() { return 'slds-tabs_default__item tab-item' + (this.isAiTab ? ' slds-is-active' : ''); }
+    get siteTabClass() { return 'slds-tabs_default__item tab-item' + (this.isSiteTab ? ' slds-is-active' : ''); }
+    get aiPanelClass() { return 'slds-tabs_default__content ' + (this.isAiTab ? 'slds-show' : 'slds-hide'); }
+    get sitePanelClass() { return 'slds-tabs_default__content ' + (this.isSiteTab ? 'slds-show' : 'slds-hide'); }
+    goAi() {
+        this.tab = 'ai';
+        this.saveError = '';
+    }
+    goSite() {
+        this.tab = 'site';
+        this.saveError = '';
+    }
+    handleAiKeydown(event) {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            this.goAi();
+        } else if (event.key === 'ArrowRight') {
+            event.preventDefault();
+            this.goSite();
+        }
+    }
+    handleSiteKeydown(event) {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            this.goSite();
+        } else if (event.key === 'ArrowLeft') {
+            event.preventDefault();
+            this.goAi();
+        }
+    }
+
+    // ---------- child events ----------
+    recomputeDirty(kind) {
+        this.saveError = '';
+        if (kind === 'ai') {
+            const savedProvider = this.server.provider || 'claude';
+            const providerChanged = this.ai.provider !== savedProvider;
+            const keyChanged = (this.ai.apiKey || '').trim().length > 0;
+            this.aiDirty = providerChanged || keyChanged;
+        } else {
+            const savedType = this.server.siteType || 'exp';
+            const savedSiteId = this.server.siteId || '';
+            this.siteDirty =
+                this.site.siteType !== savedType ||
+                (this.site.siteId || '') !== savedSiteId ||
+                (this.server.finalUrl || '') !== this.finalUrl;
+        }
+    }
+
+    handleAiChange(event) {
+        const d = event.detail;
+        if (d.provider && d.provider !== this.ai.provider) {
+            this.ai = { provider: d.provider, apiKey: '' };
+            this.replacingKey = false;
+        } else {
+            const next = { ...this.ai };
+            if ('apiKey' in d) next.apiKey = d.apiKey;
+            this.ai = next;
+            if ('replacingKey' in d) this.replacingKey = d.replacingKey;
+        }
+        this.recomputeDirty('ai');
+    }
+
+    handleSiteChange(event) {
+        const d = event.detail;
+        if (d.siteType && d.siteType !== this.site.siteType) {
+            const savedType = this.server.siteType || 'exp';
+            if (this.server.siteConfigured && d.siteType === savedType) {
+                this.site = {
+                    siteType: savedType,
+                    siteId: this.server.siteId || '',
+                    siteName: this.server.siteName || '',
+                    baseUrl: this.server.baseUrl || '',
+                    path: this.server.path || ''
+                };
+            } else {
+                this.site = { siteType: d.siteType, siteId: '', siteName: '', baseUrl: '', path: '' };
+            }
+        } else {
+            this.site = { ...this.site, ...d };
+        }
+        this.recomputeDirty('site');
+    }
+
+    // ---------- actions ----------
+    async handleSave() {
+        if (this.saveDisabled) return;
+        this.saving = true;
+        this.saveError = '';
+        try {
+            if (this.isAiTab) {
+                const state = await saveAiConfig({
+                    provider: this.ai.provider,
+                    apiKey: this.ai.apiKey
+                });
+                this.server = state;
+                this.resetAiFromServer(state);
+                this.dispatchEvent(new ShowToastEvent({ title: 'AI configuration saved', variant: 'success' }));
+            } else {
+                const state = await saveSiteConfig({
+                    siteType: this.site.siteType,
+                    siteId: this.site.siteId,
+                    path: ''
+                });
+                this.server = state;
+                this.resetSiteFromServer(state);
+                this.dispatchEvent(new ShowToastEvent({ title: 'Exam site configuration saved', variant: 'success' }));
+            }
+        } catch (e) {
+            this.saveError = reduceError(e);
+        } finally {
+            this.saving = false;
+        }
+    }
+
+    handleRetry() { this.load(); }
+}

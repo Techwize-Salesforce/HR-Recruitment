@@ -1,0 +1,37 @@
+:host {
+    display: block;
+}
+
+.modal-body {
+    position: relative;
+    min-height: 220px;
+}
+
+/* Inner form layout */
+.form-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+/* Dropdown styling */
+.custom-input {
+    --slds-c-input-radius-border: 6px;
+}
+
+/* Upload box */
+.upload-section {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border: 2px dashed #0176d3;
+    border-radius: 8px;
+    padding: 1.5rem;
+    background: rgba(1, 118, 211, 0.05);
+    transition: all 0.2s ease-in-out;
+}
+
+.upload-section:hover {
+    background: rgba(1, 118, 211, 0.12);
+    border-color: #014486;
+}

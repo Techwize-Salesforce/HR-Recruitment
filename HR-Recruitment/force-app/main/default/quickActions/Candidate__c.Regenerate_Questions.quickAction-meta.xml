@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<QuickAction xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Regenerates a fresh set of questions for the candidate and deletes old unanswered questions if the exam is still pending.</description>
+    <flowDefinition>Regenerate_Candidate_Questions</flowDefinition>
+    <label>Regenerate Questions</label>
+    <optionsCreateFeedItem>false</optionsCreateFeedItem>
+    <type>Flow</type>
+</QuickAction>

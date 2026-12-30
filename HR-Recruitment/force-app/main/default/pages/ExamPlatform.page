@@ -1,0 +1,30 @@
+<apex:page controller="ExamPlatformController" showHeader="false" sidebar="false" standardStylesheets="false" applyHtmlTag="true" applyBodyTag="true" docType="html-5.0">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Online Screening Exam</title>
+        <style>
+            html, body {
+                margin: 0;
+                padding: 0;
+                min-height: 100%;
+                width: 100%;
+            }
+        </style>
+    </head>
+    <body>
+        <apex:includeLightning />
+        <div id="examPlatformContainer"></div>
+        <script>
+            var ns = '{!JSENCODE(componentNamespace)}';
+            $Lightning.use(ns + ':ExamPlatformApp', function() {
+                $Lightning.createComponent(
+                    ns + ':examPlatform',
+                    {},
+                    'examPlatformContainer',
+                    function(cmp) {}
+                );
+            });
+        </script>
+    </body>
+</apex:page>

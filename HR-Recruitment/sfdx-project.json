@@ -1,12 +1,30 @@
 {
   "packageDirectories": [
     {
+      "versionName": "ver 0.5",
+      "versionNumber": "0.5.0.NEXT",
+      "ancestorVersion": "0.4.0",
       "path": "force-app",
-      "default": true
+      "default": true,
+      "package": "Techwize HR360",
+      "versionDescription": "Techwize HR360 is an AI-powered recruitment screening solution built natively on Salesforce. It uses Agentforce and Einstein Prompt Builder to read candidate resumes, match them against your job descriptions, and automatically generate role-specific technical questions. Candidates take a timed, secure online exam through a verified portal, and their answers are scored by AI on technical accuracy, depth, completeness, and communication, giving recruiters a ranked, objective view of every applicant without manual screening."
     }
   ],
   "name": "HR-Recruitment",
-  "namespace": "Techwize_HR",
+  "namespace": "Techwize_HR360",
   "sfdcLoginUrl": "https://login.salesforce.com",
-  "sourceApiVersion": "68.0"
+  "sourceApiVersion": "68.0",
+  "packageAliases": {
+    "Techwize HR360": "0Hofu000000GklFCAS",
+    "Techwize HR360@0.1.0-1-feature/Object-Structure": "04tfu00000049pVAAQ",
+    "Techwize HR360@0.1.0-1-Beta-2-18Dec2026": "04tfu0000004FBlAAM",
+    "Techwize HR360@0.1.0-1-Beta-3-21Dec2026": "04tfu0000004GfhAAE",
+    "Techwize HR360@0.1.0-1-Beta-4-22-Dec-2026": "04tfu0000004JfBAAU",
+    "Techwize HR360@0.1.0-1-Beta-5_23-Dec-2026": "04tfu0000004KY1AAM",
+    "Techwize HR360@0.1.0-1-Beta-6": "04tfu0000004L97AAE",
+    "Techwize HR360@0.2.0-1-Beta-6": "04tfu0000004LsHAAU",
+    "Techwize HR360@0.3.0-1-Beta-6": "04tfu0000004MhtAAE",
+    "Techwize HR360@0.4.0-1-Beta-6": "04tfu0000004NinAAE",
+    "Techwize HR360@0.5.0-1-Beta-6": "04tfu0000004O3lAAE"
+  }
 }
