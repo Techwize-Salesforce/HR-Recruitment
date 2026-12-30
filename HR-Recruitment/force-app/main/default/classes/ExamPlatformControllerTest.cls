@@ -151,4 +151,10 @@ private class ExamPlatformControllerTest {
             System.assertEquals('Submitted', [SELECT Test_Status__c FROM Candidate__c WHERE Id = :cand1.Id].Test_Status__c);
         }
     }
+
+    @IsTest
+    static void getComponentNamespace_returnsPackageNamespaceOrDefault() {
+        String ns = new ExamPlatformController().getComponentNamespace();
+        System.assert(String.isNotBlank(ns));
+    }
 }

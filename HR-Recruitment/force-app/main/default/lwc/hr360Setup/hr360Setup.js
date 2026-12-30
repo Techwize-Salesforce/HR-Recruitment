@@ -85,8 +85,7 @@ export default class Hr360Setup extends LightningElement {
     get showSavedKey() { return this.keySaved && !this.replacingKey; }
     get aiDone() { return this.showSavedKey || this.ai.apiKey.trim().length >= MIN_KEY_LENGTH; }
     get trimmedPath() { return (this.site.path || '').trim(); }
-    get pathOk() { return this.trimmedPath.startsWith('/') && this.trimmedPath.length > 1 && !/\s/.test(this.trimmedPath); }
-    get siteDone() { return !!this.site.siteId && this.pathOk; }
+    get siteDone() { return !!this.site.siteId && !!this.site.baseUrl; }
     get currentTabIncomplete() { return this.isAiTab ? !this.aiDone : !this.siteDone; }
     get incompleteMessage() {
         return this.isAiTab
@@ -95,7 +94,7 @@ export default class Hr360Setup extends LightningElement {
     }
     get finalUrl() {
         if (!this.site.siteId || !this.site.baseUrl) return '';
-        return this.site.baseUrl.replace(/\/$/, '') + (this.pathOk ? this.trimmedPath : '');
+        return this.site.baseUrl.replace(/\/$/, '');
     }
     get saveDisabled() {
         if (this.saving) return true;
@@ -179,11 +178,10 @@ export default class Hr360Setup extends LightningElement {
         } else {
             const savedType = this.server.siteType || 'exp';
             const savedSiteId = this.server.siteId || '';
-            const savedPath = (this.server.path || '').trim();
             this.siteDirty =
                 this.site.siteType !== savedType ||
                 (this.site.siteId || '') !== savedSiteId ||
-                this.trimmedPath !== savedPath;
+                (this.server.finalUrl || '') !== this.finalUrl;
         }
     }
 
@@ -240,7 +238,7 @@ export default class Hr360Setup extends LightningElement {
                 const state = await saveSiteConfig({
                     siteType: this.site.siteType,
                     siteId: this.site.siteId,
-                    path: this.trimmedPath
+                    path: ''
                 });
                 this.server = state;
                 this.resetSiteFromServer(state);

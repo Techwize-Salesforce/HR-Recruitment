@@ -49,19 +49,19 @@ private class HR360SetupControllerTest {
         System.assertNotEquals(null, ai.Last_Saved_On__c);
 
         HR360SetupController.SetupState both =
-            HR360SetupController.saveSiteConfig('exp', '0DB000000000001', '/exampage');
+            HR360SetupController.saveSiteConfig('exp', '0DB000000000001', '');
         System.assertEquals(true, both.aiConfigured);
         System.assertEquals(true, both.siteConfigured);
         System.assertEquals(true, both.isConfigured);
-        System.assertEquals('https://example.my.site.com/HR360Portal/s/exampage', both.finalUrl);
+        System.assertEquals('https://example.my.site.com/HR360Portal/s', both.finalUrl);
 
         Exam_Site_Config__c siteCfg = Exam_Site_Config__c.getOrgDefaults();
         System.assertEquals('exp', siteCfg.Site_Type__c);
         System.assertEquals('0DB000000000001', siteCfg.Site_Id__c);
         System.assertEquals('HR360 Portal', siteCfg.Site_Name__c);
         System.assertEquals('https://example.my.site.com/HR360Portal/s', siteCfg.Site_Base_URL__c);
-        System.assertEquals('/exampage', siteCfg.Exam_Page_Path__c);
-        System.assertEquals('https://example.my.site.com/HR360Portal/s/exampage', siteCfg.Final_Exam_URL__c);
+        System.assertEquals(null, siteCfg.Exam_Page_Path__c);
+        System.assertEquals('https://example.my.site.com/HR360Portal/s', siteCfg.Final_Exam_URL__c);
         System.assertEquals(true, siteCfg.Is_Configured__c);
         System.assertEquals(UserInfo.getName(), siteCfg.Last_Saved_By__c);
         System.assertNotEquals(null, siteCfg.Last_Saved_On__c);
@@ -79,8 +79,8 @@ private class HR360SetupControllerTest {
         System.assertEquals(true, saved.isConfigured);
         System.assertEquals(true, saved.keySaved);
         System.assertEquals('exp', saved.siteType);
-        System.assertEquals('/exampage', saved.path);
-        System.assertEquals('https://example.my.site.com/hr360-candidates/exampage',
+        System.assertEquals(null, saved.path);
+        System.assertEquals('https://example.my.site.com/hr360-candidates',
             Exam_Site_Config__c.getOrgDefaults().Final_Exam_URL__c);
     }
 
@@ -105,14 +105,14 @@ private class HR360SetupControllerTest {
         System.assertEquals('0DM000000000001', siteCfg.Site_Id__c);
         System.assertEquals('HR360 Exam', siteCfg.Site_Name__c);
         System.assertEquals('https://example.my.salesforce-sites.com', siteCfg.Site_Base_URL__c);
-        System.assertEquals('/exampage', siteCfg.Exam_Page_Path__c);
-        System.assertEquals('https://example.my.salesforce-sites.com/exampage', siteCfg.Final_Exam_URL__c);
+        System.assertEquals(null, siteCfg.Exam_Page_Path__c);
+        System.assertEquals('https://example.my.salesforce-sites.com', siteCfg.Final_Exam_URL__c);
         System.assertEquals(true, siteCfg.Is_Configured__c);
         System.assertEquals(UserInfo.getName(), siteCfg.Last_Saved_By__c);
         System.assertNotEquals(null, siteCfg.Last_Saved_On__c);
 
         HR360SetupController.SetupState backToExp =
-            HR360SetupController.saveSiteConfig('exp', '0DM000000000001', '/exampage');
+            HR360SetupController.saveSiteConfig('exp', '0DM000000000001', '');
         System.assertEquals('exp', backToExp.siteType);
         System.assertEquals('exp', Exam_Site_Config__c.getOrgDefaults().Site_Type__c);
         System.assertEquals(true, Exam_Site_Config__c.getOrgDefaults().Is_Configured__c);
@@ -132,13 +132,10 @@ private class HR360SetupControllerTest {
             request('claude', 'sk-ant-1234567890', 'other'),
             JSON.serialize(new Map<String, String>{
                 'provider' => 'claude', 'apiKey' => 'sk-ant-1234567890',
-                'siteType' => 'exp', 'siteId' => '0DM000000000001', 'path' => 'nope' }),
+                'siteType' => 'exp', 'siteId' => '', 'path' => '' }),
             JSON.serialize(new Map<String, String>{
                 'provider' => 'claude', 'apiKey' => 'sk-ant-1234567890',
-                'siteType' => 'exp', 'siteId' => '0DM000000000001', 'path' => '/bad path' }),
-            JSON.serialize(new Map<String, String>{
-                'provider' => 'claude', 'apiKey' => 'sk-ant-1234567890',
-                'siteType' => 'exp', 'siteId' => '0DM999999999999', 'path' => '/exampage' })
+                'siteType' => 'exp', 'siteId' => '0DM999999999999', 'path' => '' })
         };
         for (String body : bad) {
             try {

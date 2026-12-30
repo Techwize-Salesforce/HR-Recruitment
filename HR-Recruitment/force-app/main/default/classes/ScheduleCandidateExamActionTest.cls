@@ -96,4 +96,59 @@ private class ScheduleCandidateExamActionTest {
             System.assertNotEquals(null, updated.Verification_Code__c);
         }
     }
+
+    @IsTest
+    static void scheduleExam_handlesBulkMixedValidAndInvalidRequests() {
+        HRTestDataFactory.ensureAdminPermissions();
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Exam_Site_Config__c cfg = Exam_Site_Config__c.getOrgDefaults();
+            cfg.Is_Configured__c = true;
+            cfg.Site_Type__c = HR360SiteService.TYPE_EXP;
+            cfg.Site_Base_URL__c = 'https://example.my.site.com/portal/s';
+            cfg.Exam_Page_Path__c = '/exam';
+            cfg.Final_Exam_URL__c = 'https://example.my.site.com/portal/s/exam?lang=en';
+            upsert cfg;
+
+            Candidate__c validCand1 = HRTestDataFactory.createCandidate(
+                'bulk1@example.com', jd().Id, 'Salesforce', 'resume', 'Not Started'
+            );
+            Candidate__c validCand2 = HRTestDataFactory.createCandidate(
+                'bulk2@example.com', jd().Id, 'Salesforce', 'resume', 'Not Started'
+            );
+            Candidate__c submittedCand = HRTestDataFactory.createCandidate(
+                'done@example.com', jd().Id, 'Salesforce', 'resume', 'Submitted'
+            );
+
+            Datetime t1 = Datetime.newInstance(2027, 2, 1, 9, 0, 0);
+            Datetime t2 = Datetime.newInstance(2027, 2, 2, 11, 0, 0);
+
+            ScheduleCandidateExamAction.ScheduleRequest req1 = new ScheduleCandidateExamAction.ScheduleRequest();
+            req1.candidateId = validCand1.Id;
+            req1.scheduledDateTime = t1;
+
+            ScheduleCandidateExamAction.ScheduleRequest req2 = new ScheduleCandidateExamAction.ScheduleRequest();
+            req2.candidateId = submittedCand.Id;
+            req2.scheduledDateTime = t1;
+
+            ScheduleCandidateExamAction.ScheduleRequest req3 = new ScheduleCandidateExamAction.ScheduleRequest();
+            req3.candidateId = validCand2.Id;
+            req3.scheduledDateTime = t2;
+
+            ScheduleCandidateExamAction.ScheduleRequest reqNull = new ScheduleCandidateExamAction.ScheduleRequest();
+
+            Test.startTest();
+            List<ScheduleCandidateExamAction.ScheduleResult> res = ScheduleCandidateExamAction.scheduleExam(
+                new List<ScheduleCandidateExamAction.ScheduleRequest>{ req1, req2, req3, reqNull }
+            );
+            Test.stopTest();
+
+            System.assertEquals(4, res.size());
+            System.assertEquals(true, res[0].success);
+            System.assert(res[0].examLink.contains('&email=bulk1%40example.com'));
+            System.assertEquals(false, res[1].success);
+            System.assert(res[1].message.contains('already completed'));
+            System.assertEquals(true, res[2].success);
+            System.assertEquals(false, res[3].success);
+        }
+    }
 }

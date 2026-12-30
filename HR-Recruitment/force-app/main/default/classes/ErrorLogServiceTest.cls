@@ -34,4 +34,37 @@ private class ErrorLogServiceTest {
             System.assertEquals(32768, logs[2].Error_Message__c.length());
         }
     }
+
+    @IsTest
+    static void logBatch_buildsAndInsertsBatchSafely() {
+        HRTestDataFactory.ensureAdminPermissions();
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            System.assertEquals(null, ErrorLogService.buildLog('Cls', 'Mtd', null, null, 'Apex'));
+            ErrorLogService.logBatch(null);
+            ErrorLogService.logBatch(new List<Error_Log__c>());
+
+            List<Error_Log__c> batch = new List<Error_Log__c>();
+            try {
+                Integer x = 1 / 0;
+            } catch (Exception e) {
+                batch.add(ErrorLogService.buildLog('BulkCls', 'bulkMtd', e, 'rec1', 'Trigger'));
+            }
+            batch.add(ErrorLogService.buildMessageLog('BulkCls', 'bulkMtd2', 'CustomErr', 'Batch message', 'rec2', null));
+
+            Test.startTest();
+            ErrorLogService.logBatch(batch);
+            Test.stopTest();
+
+            List<Error_Log__c> inserted = [
+                SELECT Class_or_Flow_Name__c, Source__c, Error_Message__c
+                FROM Error_Log__c
+                WHERE Class_or_Flow_Name__c = 'BulkCls'
+                ORDER BY Method_Name__c ASC
+            ];
+            System.assertEquals(2, inserted.size());
+            System.assertEquals('Trigger', inserted[0].Source__c);
+            System.assertEquals('Apex', inserted[1].Source__c);
+            System.assertEquals('Batch message', inserted[1].Error_Message__c);
+        }
+    }
 }
